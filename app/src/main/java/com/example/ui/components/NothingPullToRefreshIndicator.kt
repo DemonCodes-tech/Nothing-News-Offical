@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.DesignStyle
 import com.example.ui.theme.LocalDesignStyle
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -46,6 +46,7 @@ fun NothingPullToRefreshIndicator(
 ) {
     val designStyle = LocalDesignStyle.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     if (!isNothing) {
         // Official Google Material 3 Pull-to-Refresh Indicator with Dynamic Wallpaper Color
@@ -131,7 +132,7 @@ fun NothingPullToRefreshIndicator(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = if (isRefreshing) "CHECKING 3 SOURCES..." else "PULL FOR FACT AUDIT",
+                    text = if (isRefreshing) strings.ptrChecking else strings.ptrPull,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )

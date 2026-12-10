@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">NewsThing</string>
+    <string name="github_repo_url">https://github.com/DemonCodes-tech/Newsthing</string>
+    <string name="github_repo_label_nothing">DÉPÔT GITHUB // MISES À JOUR</string>
+    <string name="github_repo_label_material">Vérifier les mises à jour sur GitHub</string>
+    <string name="github_repo_subtitle">github.com/DemonCodes-tech/Newsthing • Signaler un bug et voir les versions</string>
+    <string name="update_log_title_nothing">JOURNAL DES MISES À JOUR</string>
+    <string name="update_log_title_material">Journal des mises à jour</string>
+    <string name="marin_update_watch_note">\"Oh là là, j\'adore littéralement ces nouvelles mises à jour parce que même si je suis japonaise, je peux maintenant parler de n\'importe quelle langue—maji incroyable, non ?! ✨ Chut… anecdote amusante : NewsThing avait un nom de code anime secret pendant son développement—touche le titre tout en haut si tu veux savoir pourquoi je suis ici~\"</string>
+    <string name="contributors_title_nothing">CONTRIBUTEURS DE NEWSTHING</string>
+    <string name="contributors_title_material">Contributeurs de NewsThing</string>
+    <string name="contributor_name_giver_role">Créateur du nom</string>
+    <string name="contributor_name_giver_handle">u/Fall_Spezialgelagert</string>
+    <string name="contributor_name_giver_platform">Reddit</string>
+    <string name="contributor_name_giver_desc">A donné à NewsThing son nom officiel sur Reddit.</string>
+    <string name="marin_contributors_thanks">\"Merci la team !\"</string>
+    <string name="contributors_beta_testers_heading_nothing">BÊTA-TESTEURS</string>
+    <string name="contributors_beta_testers_heading_material">Bêta-testeurs</string>
+    <string name="contributor_beta_tester_role">Bêta-testeur</string>
+    <string name="contributor_beta_tester_desc">A testé les premières versions et aidé à peaufiner NewsThing.</string>
+    <string name="contributor_beta_tester_adomio">Adomio</string>
+    <string name="contributor_beta_tester_sharpxii">sharpxii_</string>
+    <string name="nav_my_feed_nothing">MON FIL</string>
+    <string name="nav_my_feed_material">Mon Fil</string>
+    <string name="nav_world_nothing">MONDE</string>
+    <string name="nav_world_material">Monde</string>
+    <string name="setup_returning_upgrade_note">Bon retour ! Votre thème, vos médias favoris, vos alertes et vos articles enregistrés sont conservés.</string>
+    <string name="marin_origin_badge_nothing">SECRET // NOM DE CODE : MARIN</string>
+    <string name="marin_origin_badge_material">Histoire secrète • Nom de code : Marin</string>
+    <string name="marin_origin_title_nothing">POURQUOI JE SUIS TA GUIDE // ORIGINE</string>
+    <string name="marin_origin_title_material">Pourquoi j\'ai été choisie comme guide</string>
+    <string name="marin_origin_story">\"Chut… tu as vraiment trouvé le secret ! Tu veux savoir pourquoi je suis ta guide dans le tutoriel ? OK, voici la vraie histoire : le créateur de cette app adore les personnages d\'anime ! Un jour, il a regardé My Dress-Up Darling, et il a adoré la série—surtout ma personnalité !\n\nAlors pendant qu\'il construisait toute cette application de zéro, il a littéralement donné le nom de code \'Marin\' au projet jusqu\'à ce qu\'il trouve un vrai nom. Même après être devenu NewsThing, il m\'a gardée ici pour t\'encourager !\"</string>
+    <string name="marin_origin_codename_note_nothing">ARCHIVE // CODE \'MARIN\' -&gt; NEWSTHING</string>
+    <string name="marin_origin_codename_note_material">Nom de code : Marin • Sortie officielle : NewsThing</string>
+    <string name="marin_origin_dismiss_nothing">[FERMER LE SECRET]</string>
+    <string name="marin_origin_dismiss_material">Compris, secret gardé !</string>
+</resources>

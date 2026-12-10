@@ -321,6 +321,7 @@ fun MarinOriginStoryOverlay(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
                                     .padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -328,7 +329,7 @@ fun MarinOriginStoryOverlay(
                                 Box(
                                     modifier = Modifier
                                         .weight(0.42f)
-                                        .fillMaxHeight()
+                                        .heightIn(min = 240.dp, max = 380.dp)
                                         .graphicsLayer {
                                             scaleX = portraitScale.value
                                             scaleY = portraitScale.value
@@ -352,7 +353,6 @@ fun MarinOriginStoryOverlay(
                                 Box(
                                     modifier = Modifier
                                         .weight(0.58f)
-                                        .fillMaxHeight()
                                         .graphicsLayer { translationY = cardOffsetY.value }
                                         .alpha(cardAlpha.value),
                                     contentAlignment = Alignment.Center
@@ -364,13 +364,14 @@ fun MarinOriginStoryOverlay(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .weight(0.46f)
+                                        .height(210.dp)
                                         .fillMaxWidth()
                                         .graphicsLayer {
                                             scaleX = portraitScale.value
@@ -394,7 +395,6 @@ fun MarinOriginStoryOverlay(
 
                                 Box(
                                     modifier = Modifier
-                                        .weight(0.54f)
                                         .fillMaxWidth()
                                         .graphicsLayer { translationY = cardOffsetY.value }
                                         .alpha(cardAlpha.value),
@@ -445,7 +445,6 @@ private fun MarinOriginLoreCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
             .testTag("marin_origin_story_card"),
         shape = cardShape,
         color = if (isNothing) Color(0xFF151515) else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -457,7 +456,6 @@ private fun MarinOriginLoreCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

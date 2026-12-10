@@ -2,12 +2,20 @@ package com.example.ui.screens
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -24,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.NewsArticle
 import com.example.ui.components.DiscrepancyCallout
+import com.example.ui.components.EngineStatusBadge
 import com.example.ui.components.ExpressiveAnimatedShapeBadge
 import com.example.ui.components.ExpressiveShapeKind
 import com.example.ui.components.FactualityBadge
@@ -66,6 +77,8 @@ import com.example.ui.theme.SignalRed
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.NewsViewModel
 import com.example.ui.viewmodel.ReaderTextScale
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun ArticleDetailScreen(
@@ -75,6 +88,8 @@ fun ArticleDetailScreen(
     isTwoPane: Boolean = false
 ) {
     val readerTextScale by viewModel.readerTextScale.collectAsStateWithLifecycle()
+    val isUpdatingArticle by viewModel.isUpdatingArticle.collectAsStateWithLifecycle()
+    val articleUpdateStatus by viewModel.articleUpdateStatus.collectAsStateWithLifecycle()
 
     if (!isTwoPane) {
         BackHandler {
@@ -89,7 +104,10 @@ fun ArticleDetailScreen(
         onUpdateProgress = { progress -> viewModel.updateReadingProgress(article.id, progress) },
         modifier = modifier,
         readerTextScale = readerTextScale,
-        onCycleTextScale = { viewModel.cycleReaderTextScale() }
+        onCycleTextScale = { viewModel.cycleReaderTextScale() },
+        isUpdatingArticle = isUpdatingArticle,
+        articleUpdateStatus = articleUpdateStatus,
+        onUpdateArticle = { viewModel.refreshActiveArticle(force = true) }
     )
 }
 
@@ -102,6 +120,9 @@ fun ArticleDetailContent(
     modifier: Modifier = Modifier,
     readerTextScale: ReaderTextScale = ReaderTextScale.STANDARD,
     onCycleTextScale: (() -> Unit)? = null,
+    isUpdatingArticle: Boolean = false,
+    articleUpdateStatus: String? = null,
+    onUpdateArticle: (() -> Unit)? = null,
     bottomContentPadding: Dp = 18.dp
 ) {
     val context = LocalContext.current
@@ -112,6 +133,7 @@ fun ArticleDetailContent(
     val hapticEngine = LocalHapticEngine.current
     val horizontalPad = deviceProfile.contentPadding
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     val maxScroll = scrollState.maxValue
     val liveScrollProgress = if (maxScroll > 0) {
@@ -144,7 +166,7 @@ fun ArticleDetailContent(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Navigate Back",
+                        contentDescription = strings.backDesc,
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -176,7 +198,7 @@ fun ArticleDetailContent(
                         }
                     }
                     Text(
-                        text = if (isNothing) "READING PANE // VERIFIED WIRE" else "Verified Wire Dispatch",
+                        text = if (isNothing) strings.readingPaneNothing else strings.verifiedWireMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -195,7 +217,7 @@ fun ArticleDetailContent(
                                 onCycleTextScale()
                             }
                             .semantics {
-                                contentDescription = "Reader text size: ${readerTextScale.label}"
+                                contentDescription = strings.readerTextSizeDescFmt.format(readerTextScale.label)
                             }
                             .testTag("detail_text_scale_button"),
                         contentAlignment = Alignment.Center
@@ -236,6 +258,40 @@ fun ArticleDetailContent(
                     }
                 }
 
+                if (onUpdateArticle != null) {
+                    val spinTransition = rememberInfiniteTransition(label = "article_update_spin")
+                    val spinAngle by spinTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 850, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "article_update_icon_angle"
+                    )
+                    IconButton(
+                        onClick = {
+                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                            onUpdateArticle()
+                        },
+                        enabled = !isUpdatingArticle,
+                        modifier = Modifier.testTag("detail_update_story_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = if (isUpdatingArticle) strings.updatingStory else strings.refreshDesc,
+                            tint = if (isUpdatingArticle) {
+                                if (isNothing) SignalRed else MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.graphicsLayer {
+                                rotationZ = if (isUpdatingArticle) spinAngle else 0f
+                            }
+                        )
+                    }
+                }
+
                 // Share action
                 IconButton(
                     onClick = {
@@ -243,17 +299,17 @@ fun ArticleDetailContent(
                         val sendIntent = Intent().apply {
                             action = Intent.ACTION_SEND
                             putExtra(Intent.EXTRA_TITLE, article.title)
-                            putExtra(Intent.EXTRA_TEXT, "${article.title}\n\n${article.summary}\n\n[3-Source Verified via NewsThing Factual Wire]")
+                            putExtra(Intent.EXTRA_TEXT, "${article.title}\n\n${article.summary}\n\n[${strings.shareFooter}]")
                             type = "text/plain"
                         }
-                        val shareIntent = Intent.createChooser(sendIntent, "Share verified factual report")
+                        val shareIntent = Intent.createChooser(sendIntent, strings.shareTitle)
                         context.startActivity(shareIntent)
                     },
                     modifier = Modifier.testTag("detail_share_button")
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Share,
-                        contentDescription = "Share article",
+                        contentDescription = strings.shareTitle,
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -268,7 +324,7 @@ fun ArticleDetailContent(
                 ) {
                     Icon(
                         imageVector = if (article.isSaved) Icons.Outlined.Check else Icons.Outlined.BookmarkBorder,
-                        contentDescription = if (article.isSaved) "Saved to offline archive" else "Save offline",
+                        contentDescription = if (article.isSaved) strings.savedDesc else strings.saveOfflineDesc,
                         tint = if (article.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -328,8 +384,9 @@ fun ArticleDetailContent(
                         channelId = article.outletCode ?: article.source,
                         shortCode = article.outletCode ?: article.source.take(4)
                     )
+                    val catLabel = strings.categoryLabel(article.category, isNothing)
                     Text(
-                        text = if (isNothing) "${article.source.uppercase()} // ${article.category}" else "${article.source} • ${article.category}",
+                        text = if (isNothing) "${article.source.uppercase()} // $catLabel" else "${article.source} • $catLabel",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (article.category == "PALESTINE & GAZA") SignalRed else MaterialTheme.colorScheme.secondary,
                         maxLines = 1,
@@ -337,7 +394,7 @@ fun ArticleDetailContent(
                     )
                 }
                 Text(
-                    text = "${article.timestampString} // ${article.readTimeMinutes}M",
+                    text = "${article.timestampString} // ${strings.readMinutesShortFmt.format(article.readTimeMinutes)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 1,
@@ -372,11 +429,31 @@ fun ArticleDetailContent(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Factuality Badge
-            FactualityBadge(
-                factScore = article.factScore,
-                sourcesCount = article.verifiedSources.size.coerceAtLeast(3)
-            )
+            // Factuality & Theme Engine In-App Status Badges
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                FactualityBadge(
+                    factScore = article.factScore,
+                    sourcesCount = article.verifiedSources.size.coerceAtLeast(3)
+                )
+                val readerBadgeLabel = when {
+                    isUpdatingArticle -> articleUpdateStatus ?: strings.updatingStory
+                    !articleUpdateStatus.isNullOrBlank() -> articleUpdateStatus
+                    !article.lastUpdatedString.isNullOrBlank() -> article.lastUpdatedString
+                    article.isFullArticleLoaded -> strings.fullStoryReady
+                    else -> strings.inAppReader
+                }
+                EngineStatusBadge(
+                    label = readerBadgeLabel,
+                    isUpdating = isUpdatingArticle,
+                    compact = true,
+                    testTag = "detail_engine_status_badge"
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -391,13 +468,30 @@ fun ArticleDetailContent(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Main Text Body
-            Text(
-                text = article.content,
-                style = scaledBodyStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = scaledBodyStyle.lineHeight
-            )
+            // Main Text Body (Full Multi-Paragraph In-App Dispatch)
+            val paragraphs = article.content
+                .split("\n\n")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+            if (paragraphs.size <= 1) {
+                Text(
+                    text = article.content,
+                    style = scaledBodyStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = scaledBodyStyle.lineHeight
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    paragraphs.forEach { paragraph ->
+                        Text(
+                            text = paragraph,
+                            style = scaledBodyStyle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            lineHeight = scaledBodyStyle.lineHeight
+                        )
+                    }
+                }
+            }
 
             // Prominent Inline Discrepancy Callouts (if any)
             if (article.flaggedDiscrepancies.isNotEmpty()) {
@@ -448,7 +542,7 @@ fun ArticleDetailContent(
                             }
                         }
                         Text(
-                            text = if (isNothing) "VERIFIED CHRONOLOGICAL RECORD" else "Verified Chronological Record",
+                            text = if (isNothing) strings.chronologicalNothing else strings.chronologicalMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )

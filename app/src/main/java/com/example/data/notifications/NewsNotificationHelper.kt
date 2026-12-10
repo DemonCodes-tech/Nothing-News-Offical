@@ -14,6 +14,9 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.model.NewsArticle
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppStrings
+import com.example.localization.CuratedStoryLocalizer
 import com.example.ui.viewmodel.NotificationPreferences
 
 object NewsNotificationHelper {
@@ -45,38 +48,39 @@ object NewsNotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return
+            val strings = AppStrings.of(AppLanguageManager.getEffectiveLanguage(context))
 
             val channels = listOf(
                 NotificationChannel(
                     CHANNEL_DISASTERS,
-                    "Natural Disasters Abroad",
+                    strings.channelDisastersName,
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Earthquakes, tsunamis, volcanic eruptions, and cyclones."
+                    description = strings.channelDisastersDesc
                     enableVibration(true)
                 },
                 NotificationChannel(
                     CHANNEL_HUMANITARIAN,
-                    "Humanitarian & Gaza Crises",
+                    strings.channelHumanitarianName,
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "UN OCHA, UNRWA, and ICRC humanitarian crisis dispatches."
+                    description = strings.channelHumanitarianDesc
                     enableVibration(true)
                 },
                 NotificationChannel(
                     CHANNEL_HEALTH,
-                    "WHO Health Emergencies",
+                    strings.channelHealthName,
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "World Health Organization outbreaks and public health alerts."
+                    description = strings.channelHealthDesc
                     enableVibration(true)
                 },
                 NotificationChannel(
                     CHANNEL_WIRE,
-                    "Verified Global Wire Alerts",
+                    strings.channelWireName,
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "3-source audited science, climate, economy, and global dispatches."
+                    description = strings.channelWireDesc
                 }
             )
 
@@ -127,16 +131,15 @@ object NewsNotificationHelper {
     fun sendLiveActivationNotification(context: Context) {
         if (!hasNotificationPermission(context)) return
         ensureNotificationChannels(context)
+        val strings = AppStrings.of(AppLanguageManager.getEffectiveLanguage(context))
 
         val contentIntent = createLaunchPendingIntent(context, 1001)
         val notification = NotificationCompat.Builder(context, CHANNEL_WIRE)
             .setSmallIcon(R.drawable.ic_notification_wire)
-            .setContentTitle("NewsThing // Live Alerts Active")
-            .setContentText("3-source verified global wire dispatches enabled. Zero data tracking.")
+            .setContentTitle(strings.liveAlertsActiveTitle)
+            .setContentText(strings.liveAlertsActiveText)
             .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    "Device notifications are active for earthquakes, tsunamis, humanitarian dispatches, and WHO alerts. All preferences stay 100% on your device."
-                )
+                NotificationCompat.BigTextStyle().bigText(strings.liveAlertsActiveBig)
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -200,20 +203,28 @@ object NewsNotificationHelper {
         if (!hasNotificationPermission(context)) return
         ensureNotificationChannels(context)
 
+        val effectiveLang = AppLanguageManager.getEffectiveLanguage(context)
+        val strings = AppStrings.of(effectiveLang)
+        val localizedArticle = CuratedStoryLocalizer.localize(listOf(article), effectiveLang).first()
+
         val channelId = resolveChannelId(article)
-        val outletLabel = article.outletCode ?: article.source
-        val varianceTag = if (article.flaggedDiscrepancies.any { it.isContested }) " [CONTESTED CLAIM]" else ""
-        val contentIntent = createArticlePendingIntent(context, article, notificationId)
+        val outletLabel = localizedArticle.outletCode ?: localizedArticle.source
+        val categoryLabel = strings.categoryLabel(localizedArticle.category, isNothing = true)
+        val varianceTag = if (localizedArticle.flaggedDiscrepancies.any { it.isContested }) strings.contestedClaimNotifTag else ""
+        val contentIntent = createArticlePendingIntent(context, localizedArticle, notificationId)
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_wire)
-            .setContentTitle("$outletLabel // ${article.category}$varianceTag")
-            .setContentText(article.title)
+            .setContentTitle("$outletLabel // $categoryLabel$varianceTag")
+            .setContentText(localizedArticle.title)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("${article.title}\n\n${article.summary}\n(${article.factScore}% consensus across ${article.primarySourcesCount} verified sources)")
+                    .bigText(
+                        "${localizedArticle.title}\n\n${localizedArticle.summary}" +
+                            strings.notifConsensusFmt.format(localizedArticle.factScore, localizedArticle.primarySourcesCount)
+                    )
             )
-            .setSubText("${article.factScore}% FACT • ${article.primarySourcesCount} SOURCES")
+            .setSubText(strings.notifSubFmt.format(localizedArticle.factScore, localizedArticle.primarySourcesCount))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)

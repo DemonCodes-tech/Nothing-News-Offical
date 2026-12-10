@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +30,8 @@ import com.example.ui.theme.DesignStyle
 import com.example.ui.theme.LocalDesignStyle
 import com.example.ui.theme.LocalDeviceProfile
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun SourceAuditCard(
@@ -39,6 +40,7 @@ fun SourceAuditCard(
 ) {
     val designStyle = LocalDesignStyle.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     Column(
         modifier = modifier
@@ -58,14 +60,14 @@ fun SourceAuditCard(
                     .background(SignalRed)
             )
             Text(
-                text = if (isNothing) "3-SOURCE INDEPENDENT CROSS-CHECK REGISTRY" else "3-Source Cross-Verification Registry",
+                text = if (isNothing) strings.sourceAuditNothing else strings.sourceAuditMaterial,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
 
         Text(
-            text = "Every assertion cross-referenced against a minimum of 3 independent primary bureaus with zero editorial bias.",
+            text = strings.sourceAuditDesc,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.padding(bottom = 12.dp)
@@ -112,7 +114,7 @@ fun SourceAuditCard(
                                 )
                                 Icon(
                                     imageVector = Icons.Outlined.Verified,
-                                    contentDescription = "Verified Source",
+                                    contentDescription = strings.verifiedSourceDesc,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -145,7 +147,7 @@ fun SourceAuditCard(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "VERIFIED // ${source.timestamp.uppercase()}",
+                            text = strings.verifiedTimeFmt.format(source.timestamp.uppercase()),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )

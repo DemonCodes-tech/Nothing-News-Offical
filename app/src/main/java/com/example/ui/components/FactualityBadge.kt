@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -28,6 +30,8 @@ fun FactualityBadge(
     modifier: Modifier = Modifier,
     isNeutral: Boolean = true
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
+
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -50,7 +54,7 @@ fun FactualityBadge(
                     .background(SignalRed)
             )
             Text(
-                text = "FACT $factScore%",
+                text = strings.factPercentFmt.format(factScore),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
@@ -65,7 +69,7 @@ fun FactualityBadge(
                 .padding(horizontal = 6.dp, vertical = 2.dp)
         ) {
             Text(
-                text = "$sourcesCount SOURCES",
+                text = strings.sourcesCountFmt.format(sourcesCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 maxLines = 1
@@ -80,7 +84,7 @@ fun FactualityBadge(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "0% BIAS",
+                    text = strings.zeroBiasTag,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 1

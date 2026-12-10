@@ -76,6 +76,7 @@ import com.example.data.model.FeedTab
 import com.example.data.model.NewsArticle
 import com.example.data.model.PersonalizationCatalog
 import com.example.data.model.UserFeedProfile
+import com.example.ui.components.EngineStatusBadge
 import com.example.ui.components.ExpressiveAnimatedShapeBadge
 import com.example.ui.components.ExpressiveEmptyStateMotif
 import com.example.ui.components.ExpressiveShapeKind
@@ -83,6 +84,7 @@ import com.example.ui.components.FactualityBadge
 import com.example.ui.components.NewsCategoryPickerDialog
 import com.example.ui.components.NewsChannelLogoBadge
 import com.example.ui.components.NewsImageViewer
+import com.example.ui.components.NewsThingLogoBadge
 import com.example.ui.components.NothingCard
 import com.example.ui.components.NothingPullToRefreshIndicator
 import com.example.ui.components.OutletDirectoryBar
@@ -97,6 +99,8 @@ import com.example.ui.theme.NothingRedTintLight
 import com.example.ui.theme.SignalRed
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.NewsViewModel
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -129,6 +133,8 @@ fun FeedScreen(
     val isNothing = designStyle == DesignStyle.NOTHING_OS
     val nothingRedTint = if (isDark) NothingRedTintDark else NothingRedTintLight
     val pullToRefreshState = rememberPullToRefreshState()
+    val resolvedLanguage = LocalAppLanguage.current
+    val strings = AppStrings.of(resolvedLanguage)
 
     val hourlyCountdown by viewModel.hourlyCountdownSeconds.collectAsStateWithLifecycle()
     val selectedOutlet by viewModel.selectedOutlet.collectAsStateWithLifecycle()
@@ -137,6 +143,8 @@ fun FeedScreen(
     val activeFeedTab by viewModel.activeFeedTab.collectAsStateWithLifecycle()
     val userFeedProfile by viewModel.userFeedProfile.collectAsStateWithLifecycle()
     val readerTextScale by viewModel.readerTextScale.collectAsStateWithLifecycle()
+    val isUpdatingArticle by viewModel.isUpdatingArticle.collectAsStateWithLifecycle()
+    val articleUpdateStatus by viewModel.articleUpdateStatus.collectAsStateWithLifecycle()
     val hapticEngine = LocalHapticEngine.current
     val focusManager = LocalFocusManager.current
     var showCategoryPicker by remember { mutableStateOf(false) }
@@ -161,7 +169,7 @@ fun FeedScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
@@ -171,49 +179,38 @@ fun FeedScreen(
                             viewModel.onAppNameTapped()
                         }
                         .padding(vertical = 2.dp, horizontal = 2.dp)
-                        .testTag("feed_app_name_button")
+                        .testTag("feed_app_name_button"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        if (isNothing) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(SignalRed)
-                            )
-                        } else {
-                            ExpressiveAnimatedShapeBadge(
-                                kind = ExpressiveShapeKind.ORGANIC_FLOWER,
-                                size = 16.dp,
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
-                            }
-                        }
+                    NewsThingLogoBadge(
+                        size = 34.dp,
+                        testTag = "feed_header_logo"
+                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isNothing) "NEWSTHING // WIRE" else "NewsThing",
+                            text = if (isNothing) strings.feedHeaderNothing else strings.feedHeaderMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelLarge else MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
 
-                    Text(
-                        text = if (isNothing) "LIVE $currentTimeString • 3-SRC AUDIT" else "Live • 3-Source Verified",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        val headerUpdating = isRefreshing || isUpdatingArticle
+                        EngineStatusBadge(
+                            label = when {
+                                headerUpdating -> if (isNothing) "${strings.updatingWirePrefix} $currentTimeString" else strings.updatingStories
+                                isNothing -> strings.liveFullNothingFmt.format(currentTimeString)
+                                else -> strings.liveFullMaterial
+                            },
+                            isUpdating = headerUpdating,
+                            compact = true,
+                            testTag = "feed_header_engine_badge"
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(4.dp))
@@ -231,7 +228,7 @@ fun FeedScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.HelpOutline,
-                            contentDescription = "Interactive Tutorial",
+                            contentDescription = strings.tutorialButtonDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
@@ -249,7 +246,7 @@ fun FeedScreen(
                     ) {
                         Icon(
                             imageVector = if (isSearching) Icons.Outlined.Close else Icons.Outlined.Search,
-                            contentDescription = "Search news feeds",
+                            contentDescription = strings.searchFeedsDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
@@ -282,7 +279,7 @@ fun FeedScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Bookmarks,
-                                contentDescription = "Saved offline articles",
+                                contentDescription = strings.savedArchiveDesc,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -301,7 +298,7 @@ fun FeedScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
-                            contentDescription = "App Settings",
+                            contentDescription = strings.appSettingsDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
@@ -340,7 +337,7 @@ fun FeedScreen(
                             .background(SignalRed)
                     )
                     Text(
-                        text = if (isNothing) "OUTLETS SYNC // IN $countdownFormatted" else "Outlets check in $countdownFormatted",
+                        text = if (isNothing) strings.outletsSyncInFmt.format(countdownFormatted) else strings.outletsCheckInFmt.format(countdownFormatted),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -351,7 +348,7 @@ fun FeedScreen(
                 Spacer(modifier = Modifier.width(6.dp))
 
                 Text(
-                    text = if (isNothing) "[SYNC NOW]" else "Sync Now",
+                    text = if (isNothing) strings.syncNowNothing else strings.syncNowMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -374,7 +371,7 @@ fun FeedScreen(
                             .testTag("feed_search_input"),
                         placeholder = {
                             Text(
-                                text = if (isNothing) "SEARCH VERIFIED WIRE FEEDS..." else "Search verified dispatches...",
+                                text = if (isNothing) strings.searchWiresNothing else strings.searchWiresMaterial,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1,
@@ -389,7 +386,7 @@ fun FeedScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = "Clear search query",
+                                        contentDescription = strings.clearSearchDesc,
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -449,15 +446,15 @@ fun FeedScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Tune,
-                        contentDescription = "Choose news categories",
+                        contentDescription = strings.chooseCategoriesDesc,
                         tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = if (isNothing) {
-                            "CATEGORIES (${userFeedProfile.selectedTopics.size})"
+                            strings.categoriesBtnNothingFmt.format(userFeedProfile.selectedTopics.size)
                         } else {
-                            "My Categories (${userFeedProfile.selectedTopics.size})"
+                            strings.categoriesBtnMaterialFmt.format(userFeedProfile.selectedTopics.size)
                         },
                         style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                         color = if (isNothing) SignalRed else MaterialTheme.colorScheme.onSecondaryContainer
@@ -514,7 +511,7 @@ fun FeedScreen(
                                 )
                             }
                             Text(
-                                text = if (isNothing) category else category.lowercase().split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } },
+                                text = strings.categoryLabel(category, isNothing),
                                 style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                 color = if (isSelected) {
                                     if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
@@ -562,7 +559,7 @@ fun FeedScreen(
                                 activeFeedTab = activeFeedTab,
                                 userFeedProfile = userFeedProfile,
                                 isNothing = isNothing,
-                                onEditFeedProfile = { viewModel.openTutorial(startStep = 5) },
+                                onEditFeedProfile = { viewModel.openTutorial(startStep = NewsViewModel.RETURNING_USER_START_STEP) },
                                 onResetFilters = { viewModel.resetFeedFilters() },
                                 onArticleClick = { article -> viewModel.openArticle(article) },
                                 onToggleSave = { article -> viewModel.toggleSaveCurrentArticle(article) },
@@ -594,6 +591,9 @@ fun FeedScreen(
                                 onUpdateProgress = { progress -> viewModel.updateReadingProgress(displayArticle.id, progress) },
                                 readerTextScale = readerTextScale,
                                 onCycleTextScale = { viewModel.cycleReaderTextScale() },
+                                isUpdatingArticle = isUpdatingArticle,
+                                articleUpdateStatus = articleUpdateStatus,
+                                onUpdateArticle = { viewModel.refreshArticle(displayArticle, force = true) },
                                 bottomContentPadding = 92.dp
                             )
                         } else {
@@ -602,7 +602,7 @@ fun FeedScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (isNothing) "[SELECT A DISPATCH TO READ]" else "Select an article from the feed",
+                                    text = if (isNothing) strings.selectDispatchNothing else strings.selectDispatchMaterial,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
@@ -642,7 +642,7 @@ fun FeedScreen(
                             activeFeedTab = activeFeedTab,
                             userFeedProfile = userFeedProfile,
                             isNothing = isNothing,
-                            onEditFeedProfile = { viewModel.openTutorial(startStep = 5) },
+                            onEditFeedProfile = { viewModel.openTutorial(startStep = NewsViewModel.RETURNING_USER_START_STEP) },
                             onResetFilters = { viewModel.resetFeedFilters() },
                             onArticleClick = { article -> viewModel.openArticle(article) },
                             onToggleSave = { article -> viewModel.toggleSaveCurrentArticle(article) },
@@ -684,6 +684,8 @@ private fun FeedArticlesList(
 ) {
     val deviceProfile = LocalDeviceProfile.current
     val hapticEngine = LocalHapticEngine.current
+    val resolvedLanguage = LocalAppLanguage.current
+    val strings = AppStrings.of(resolvedLanguage)
     val activeCountry = remember(userFeedProfile.countryCode) {
         PersonalizationCatalog.findCountry(userFeedProfile.countryCode)
     }
@@ -723,18 +725,18 @@ private fun FeedArticlesList(
                         if (activeFeedTab == FeedTab.MY_FEED) {
                             val lensLabel = when (userFeedProfile.alignmentMode) {
                                 AlignmentMode.PARTIES -> {
-                                    if (userFeedProfile.selectedParties.isEmpty()) "ALL PARTIES"
-                                    else "${userFeedProfile.selectedParties.size} PARTIES"
+                                    if (userFeedProfile.selectedParties.isEmpty()) strings.allPartiesBadge
+                                    else strings.partiesCountFmt.format(userFeedProfile.selectedParties.size)
                                 }
-                                AlignmentMode.SPECTRUM -> userFeedProfile.selectedSpectrum.uppercase()
-                                AlignmentMode.NON_PARTISAN -> "NON-PARTISAN"
+                                AlignmentMode.SPECTRUM -> strings.spectrumLabel(userFeedProfile.selectedSpectrum, userFeedProfile.selectedSpectrum)
+                                AlignmentMode.NON_PARTISAN -> strings.nonPartisanBadge
                             }
-                            val allSidesTag = if (userFeedProfile.allSidesEnabled) " • ALL-SIDES" else ""
+                            val allSidesTag = if (userFeedProfile.allSidesEnabled) " • ${strings.allSidesBadge}" else ""
                             Text(
                                 text = if (isNothing) {
-                                    "MY FEED // ${activeCountry.code} • $lensLabel$allSidesTag"
+                                    strings.myFeedLensNothingFmt.format(activeCountry.code, lensLabel, allSidesTag)
                                 } else {
-                                    "My Feed • ${activeCountry.name} • $lensLabel$allSidesTag"
+                                    strings.myFeedLensMaterialFmt.format(strings.countryName(activeCountry.code, activeCountry.name), lensLabel, allSidesTag)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = SignalRed,
@@ -742,7 +744,7 @@ private fun FeedArticlesList(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${userFeedProfile.selectedTopics.size} active categories • Crown-curated priority ranking",
+                                text = strings.myFeedSubFmt.format(userFeedProfile.selectedTopics.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1,
@@ -750,14 +752,14 @@ private fun FeedArticlesList(
                             )
                         } else {
                             Text(
-                                text = if (isNothing) "WORLD WIRE // EVERYTHING ABOUT EVERYTHING" else "World Wire • Everything About Everything",
+                                text = if (isNothing) strings.worldWireNothing else strings.worldWireMaterial,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Unfiltered global dispatches across all countries, parties & wires.",
+                                text = strings.worldWireDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1,
@@ -780,7 +782,7 @@ private fun FeedArticlesList(
                                 .testTag("feed_edit_personalization_button")
                         ) {
                             Text(
-                                text = if (isNothing) "[EDIT]" else "Edit",
+                                text = if (isNothing) strings.editNothing else strings.editMaterial,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -809,14 +811,14 @@ private fun FeedArticlesList(
                                     .background(SignalRed)
                             )
                             Text(
-                                text = if (isNothing) "PALESTINE & GAZA // VERIFIED HUMANITARIAN DESK" else "Palestine & Gaza Humanitarian Desk",
+                                text = if (isNothing) strings.palestineTitleNothing else strings.palestineTitleMaterial,
                                 style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
                                 color = SignalRed
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Cross-referenced daily against UN OCHA field dispatches, UNRWA logistics registries, WHO medical rosters, and ICRC technical infrastructure teams. Zero editorial bias.",
+                            text = strings.palestineDesc,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -829,8 +831,8 @@ private fun FeedArticlesList(
         if (hasActiveFilters) {
             item {
                 val activeTags = buildList {
-                    if (selectedOutlet != null) add("OUTLET: $selectedOutlet")
-                    if (selectedCategory != "ALL WIRES") add(selectedCategory)
+                    if (selectedOutlet != null) add("${strings.outletTagPrefix} $selectedOutlet")
+                    if (selectedCategory != "ALL WIRES") add(strings.categoryLabel(selectedCategory, isNothing))
                     if (searchQuery.isNotBlank()) add("\"${searchQuery.trim()}\"")
                 }.joinToString(" • ")
 
@@ -849,7 +851,7 @@ private fun FeedArticlesList(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isNothing) "FILTERED // $activeTags" else "Filtered: $activeTags",
+                        text = if (isNothing) strings.filteredNothingFmt.format(activeTags) else strings.filteredMaterialFmt.format(activeTags),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -857,7 +859,7 @@ private fun FeedArticlesList(
                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Text(
-                        text = if (isNothing) "[RESET]" else "Reset Filters",
+                        text = if (isNothing) strings.resetNothing else strings.resetMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = SignalRed,
                         modifier = Modifier
@@ -881,7 +883,7 @@ private fun FeedArticlesList(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isNothing) "3-SOURCE AUDITED // ${articles.size} DISPATCHES" else "${articles.size} Verified Reports",
+                    text = if (isNothing) strings.dispatchesCountNothingFmt.format(articles.size) else strings.dispatchesCountMaterialFmt.format(articles.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -898,12 +900,12 @@ private fun FeedArticlesList(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Refresh,
-                        contentDescription = "Refresh",
+                        contentDescription = strings.refreshDesc,
                         modifier = Modifier.size(13.dp),
                         tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        text = if (isNothing) "RE-CHECK SOURCES" else "Re-verify",
+                        text = if (isNothing) strings.recheckNothing else strings.reverifyMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -924,18 +926,18 @@ private fun FeedArticlesList(
                         if (!isNothing) {
                             ExpressiveEmptyStateMotif(
                                 icon = Icons.Outlined.Feed,
-                                iconContentDescription = "No reports matching filters"
+                                iconContentDescription = strings.noReportsMaterial
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                         }
                         Text(
-                            text = if (isNothing) "[NO MATCHING WIRE REPORTS]" else "No Reports Found",
+                            text = if (isNothing) strings.noReportsNothing else strings.noReportsMaterial,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.secondary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Check the Broadcaster Directory or search query to view other dispatches.",
+                            text = strings.noReportsHint,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -951,7 +953,7 @@ private fun FeedArticlesList(
                                 shape = RoundedCornerShape(if (isNothing) 2.dp else 16.dp)
                             ) {
                                 Text(
-                                    text = if (isNothing) "RESET ALL FILTERS" else "Reset Filters",
+                                    text = if (isNothing) strings.resetAllNothing else strings.resetMaterial,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
@@ -988,6 +990,7 @@ fun FeedArticleCard(
     val isDark = LocalIsDarkTheme.current
     val hapticEngine = LocalHapticEngine.current
     val nothingRedTint = if (isDark) NothingRedTintDark else NothingRedTintLight
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     NothingCard(
         onClick = onClick,
@@ -1021,8 +1024,9 @@ fun FeedArticleCard(
                         channelId = article.outletCode ?: article.source,
                         shortCode = article.outletCode ?: article.source.take(4)
                     )
+                    val catLabel = strings.categoryLabel(article.category, isNothing)
                     Text(
-                        text = if (isNothing) "${article.source.uppercase()} // ${article.category}" else "${article.source} • ${article.category}",
+                        text = if (isNothing) "${article.source.uppercase()} // $catLabel" else "${article.source} • $catLabel",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (article.category == "PALESTINE & GAZA") SignalRed else MaterialTheme.colorScheme.secondary,
                         maxLines = 1,
@@ -1081,12 +1085,12 @@ fun FeedArticleCard(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.WarningAmber,
-                        contentDescription = "Discrepancy audited",
+                        contentDescription = strings.discrepancyMaterial,
                         tint = SignalRed,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = if (isNothing) "[CONTESTED CLAIM AUDITED]" else "Contested Claim Examined",
+                        text = if (isNothing) strings.contestedBadgeNothing else strings.contestedBadgeMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isNothing) SignalRed else MaterialTheme.colorScheme.onErrorContainer,
                         maxLines = 1,
@@ -1123,7 +1127,7 @@ fun FeedArticleCard(
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = badge,
+                                text = strings.badgeLabel(badge),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (badge == "ALL-SIDES") SignalRed else MaterialTheme.colorScheme.onSurface
                             )
@@ -1133,11 +1137,28 @@ fun FeedArticleCard(
                 Spacer(modifier = Modifier.height(5.dp))
             }
 
-            // Factuality & Verification Badges
-            FactualityBadge(
-                factScore = article.factScore,
-                sourcesCount = article.verifiedSources.size.coerceAtLeast(3)
-            )
+            // Factuality, Verification & Theme Engine In-App Status Badges
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                FactualityBadge(
+                    factScore = article.factScore,
+                    sourcesCount = article.verifiedSources.size.coerceAtLeast(3)
+                )
+                EngineStatusBadge(
+                    label = when {
+                        article.lastUpdatedString != null -> article.lastUpdatedString
+                        article.isFullArticleLoaded -> strings.fullInApp
+                        else -> strings.inAppReady
+                    },
+                    isUpdating = false,
+                    compact = true,
+                    testTag = "story_card_engine_badge_${article.id}"
+                )
+            }
 
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -1148,7 +1169,7 @@ fun FeedArticleCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${article.readTimeMinutes}M READ",
+                    text = if (isNothing) strings.readMinutesNothingFmt.format(article.readTimeMinutes) else strings.readMinutesShortFmt.format(article.readTimeMinutes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -1162,7 +1183,7 @@ fun FeedArticleCard(
                 ) {
                     Icon(
                         imageVector = if (article.isSaved) Icons.Outlined.Check else Icons.Outlined.BookmarkBorder,
-                        contentDescription = if (article.isSaved) "Saved" else "Save offline",
+                        contentDescription = if (article.isSaved) strings.savedDesc else strings.saveOfflineDesc,
                         tint = if (article.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )

@@ -13,6 +13,9 @@ import com.example.data.model.PersonalizationCatalog
 import com.example.data.model.UserFeedProfile
 import com.example.data.notifications.NewsNotificationHelper
 import com.example.data.repository.NewsRepository
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppLanguageOption
+import com.example.localization.AppStrings
 import com.example.ui.theme.DesignStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,7 +53,8 @@ class NewsViewModel(
 
     companion object {
         const val CURRENT_TUTORIAL_VERSION = 2
-        const val TOTAL_TUTORIAL_STEPS = 9
+        const val TOTAL_TUTORIAL_STEPS = 10
+        const val RETURNING_USER_START_STEP = 6
     }
 
     private val prefs = context?.getSharedPreferences("nothing_news_prefs", android.content.Context.MODE_PRIVATE)
@@ -150,6 +154,16 @@ class NewsViewModel(
     private val _isMarinOriginEasterEggVisible = MutableStateFlow(false)
     val isMarinOriginEasterEggVisible: StateFlow<Boolean> = _isMarinOriginEasterEggVisible.asStateFlow()
 
+    private val _appLanguagePreference = MutableStateFlow(
+        AppLanguageManager.loadSavedPreference(context)
+    )
+    val appLanguagePreference: StateFlow<AppLanguageOption> = _appLanguagePreference.asStateFlow()
+
+    private val _resolvedLanguage = MutableStateFlow(
+        AppLanguageManager.resolveEffective(_appLanguagePreference.value)
+    )
+    val resolvedLanguage: StateFlow<AppLanguageOption> = _resolvedLanguage.asStateFlow()
+
     // Versioned onboarding check: re-opens automatically for old users who haven't completed v2
     // without wiping any of their saved theme, broadcasters, alerts, or Room articles.
     private val _isUpgradingOldUser = MutableStateFlow(
@@ -164,7 +178,7 @@ class NewsViewModel(
     val showTutorial: StateFlow<Boolean> = _showTutorial.asStateFlow()
 
     private val _tutorialStep = MutableStateFlow(
-        if (_isUpgradingOldUser.value) 5 else 0
+        if (_isUpgradingOldUser.value) RETURNING_USER_START_STEP else 0
     )
     val tutorialStep: StateFlow<Int> = _tutorialStep.asStateFlow()
 
@@ -174,7 +188,7 @@ class NewsViewModel(
     val lastSyncTimeString: StateFlow<String> = repository.lastSyncTimeString.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = "JUST NOW"
+        initialValue = AppStrings.of(_resolvedLanguage.value).repoJustNow
     )
 
     // Persisted Reader Typography Scale
@@ -205,12 +219,20 @@ class NewsViewModel(
 
     private var pendingNotificationArticleId: String? = null
     private var progressUpdateJob: kotlinx.coroutines.Job? = null
+    private var articleUpdateJob: kotlinx.coroutines.Job? = null
+
+    private val _isUpdatingArticle = MutableStateFlow(false)
+    val isUpdatingArticle: StateFlow<Boolean> = _isUpdatingArticle.asStateFlow()
+
+    private val _articleUpdateStatus = MutableStateFlow<String?>(null)
+    val articleUpdateStatus: StateFlow<String?> = _articleUpdateStatus.asStateFlow()
     private var versionTapCount = 0
     private var lastTapTimestamp = 0L
     private var appNameTapCount = 0
     private var lastAppNameTapTimestamp = 0L
 
     init {
+        repository.setLanguage(_resolvedLanguage.value)
         context?.let { ctx ->
             NewsNotificationHelper.ensureNotificationChannels(ctx)
             if (_backgroundSyncPreferences.value.workManagerEnabled) {
@@ -401,6 +423,32 @@ class NewsViewModel(
         }
     }
 
+    fun setAppLanguage(option: AppLanguageOption) {
+        AppLanguageManager.savePreference(context, option)
+        _appLanguagePreference.value = option
+        val resolved = AppLanguageManager.resolveEffective(option)
+        _resolvedLanguage.value = resolved
+        repository.setLanguage(resolved)
+        context?.let { ctx ->
+            NewsNotificationHelper.ensureNotificationChannels(ctx)
+        }
+        viewModelScope.launch {
+            repository.translateLiveArticlesForCurrentLanguage()
+            val viewing = _activeArticle.value
+            if (viewing != null) {
+                val updatedViewing = repository.findArticleById(viewing.id)
+                    ?: repository.findSavedArticleById(viewing.id)
+                if (updatedViewing != null) {
+                    val saved = savedArticleIds.value.contains(updatedViewing.id) || viewing.isSaved
+                    _activeArticle.value = updatedViewing.copy(
+                        isSaved = saved,
+                        readingProgress = maxOf(viewing.readingProgress, updatedViewing.readingProgress)
+                    )
+                }
+            }
+        }
+    }
+
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
     }
@@ -542,6 +590,39 @@ class NewsViewModel(
     fun openArticle(article: NewsArticle) {
         _activeArticle.value = article
         _currentScreen.value = AppScreen.DETAIL
+        _articleUpdateStatus.value = article.lastUpdatedString
+        if (!article.isFullArticleLoaded && !article.sourceUrl.isNullOrBlank()) {
+            refreshActiveArticle(force = false)
+        }
+    }
+
+    fun refreshActiveArticle(force: Boolean = true) {
+        val target = _activeArticle.value ?: return
+        refreshArticle(target, force)
+    }
+
+    fun refreshArticle(target: NewsArticle, force: Boolean = true) {
+        articleUpdateJob?.cancel()
+        val strings = AppStrings.of(_resolvedLanguage.value)
+        articleUpdateJob = viewModelScope.launch {
+            _isUpdatingArticle.value = true
+            _articleUpdateStatus.value = if (force) strings.updatingStory else strings.loadingFullStory
+            try {
+                val refreshed = repository.refreshSingleStory(target)
+                val current = _activeArticle.value
+                if (current == null || current.id == refreshed.id) {
+                    val isSaved = savedArticleIds.value.contains(refreshed.id) || refreshed.isSaved
+                    val keptProgress = maxOf(current?.readingProgress ?: target.readingProgress, refreshed.readingProgress)
+                    _activeArticle.value = refreshed.copy(
+                        isSaved = isSaved,
+                        readingProgress = keptProgress
+                    )
+                    _articleUpdateStatus.value = refreshed.lastUpdatedString ?: strings.fullStoryReady
+                }
+            } finally {
+                _isUpdatingArticle.value = false
+            }
+        }
     }
 
     fun handleNotificationIntent(intent: android.content.Intent?) {

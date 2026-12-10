@@ -49,6 +49,8 @@ import com.example.ui.theme.DesignStyle
 import com.example.ui.theme.LocalDesignStyle
 import com.example.ui.theme.LocalDeviceProfile
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun NewsImageViewer(
@@ -62,6 +64,7 @@ fun NewsImageViewer(
     val designStyle = LocalDesignStyle.current
     val deviceProfile = LocalDeviceProfile.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     val cornerRadius = if (isNothing) 4.dp else (deviceProfile.cardRadius - 2.dp).coerceAtLeast(10.dp)
     val shape = RoundedCornerShape(cornerRadius)
@@ -169,7 +172,7 @@ fun NewsImageViewer(
                 )
                 Spacer(modifier = Modifier.size(5.dp))
                 Text(
-                    text = if (isNothing) "WIRE PHOTO // 3-SOURCE VERIFIED" else "Verified Wire Photo",
+                    text = if (isNothing) strings.wirePhotoNothing else strings.wirePhotoMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isNothing) Color.White else MaterialTheme.colorScheme.onSurface
                 )
@@ -190,6 +193,7 @@ fun NewsImageViewer(
 
 @Composable
 private fun ProceduralTelemetryGraphic(imageType: String, isNothing: Boolean) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -197,7 +201,8 @@ private fun ProceduralTelemetryGraphic(imageType: String, isNothing: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val (icon, label) = getVisualThemeDetails(imageType)
+            val (icon, defaultLabel) = getVisualThemeDetails(imageType)
+            val label = strings.visualThemeLabel(imageType).ifBlank { defaultLabel }
 
             Box(
                 modifier = Modifier
@@ -223,7 +228,7 @@ private fun ProceduralTelemetryGraphic(imageType: String, isNothing: Boolean) {
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = label,
+                text = if (isNothing) label.uppercase() else label,
                 style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleSmall,
                 color = if (isNothing) Color.White else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,

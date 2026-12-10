@@ -68,10 +68,11 @@ fun BottomPillNavBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val myFeedLabel = stringResource(if (isNothing) R.string.nav_my_feed_nothing else R.string.nav_my_feed_material)
             PillTabItem(
-                label = stringResource(if (isNothing) R.string.nav_my_feed_nothing else R.string.nav_my_feed_material),
+                label = myFeedLabel,
                 iconRes = R.drawable.ic_crown,
-                contentDescription = "My Feed",
+                contentDescription = myFeedLabel,
                 selected = activeTab == FeedTab.MY_FEED,
                 isNothing = isNothing,
                 onClick = { onSelectTab(FeedTab.MY_FEED) },
@@ -79,10 +80,11 @@ fun BottomPillNavBar(
                 modifier = Modifier.weight(1f)
             )
 
+            val worldLabel = stringResource(if (isNothing) R.string.nav_world_nothing else R.string.nav_world_material)
             PillTabItem(
-                label = stringResource(if (isNothing) R.string.nav_world_nothing else R.string.nav_world_material),
+                label = worldLabel,
                 iconRes = R.drawable.ic_planet,
-                contentDescription = "World Feed",
+                contentDescription = worldLabel,
                 selected = activeTab == FeedTab.WORLD,
                 isNothing = isNothing,
                 onClick = { onSelectTab(FeedTab.WORLD) },

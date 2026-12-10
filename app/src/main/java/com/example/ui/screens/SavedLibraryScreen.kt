@@ -64,6 +64,8 @@ import com.example.ui.theme.LocalHapticEngine
 import com.example.ui.theme.SignalRed
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.NewsViewModel
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun SavedLibraryScreen(
@@ -81,6 +83,7 @@ fun SavedLibraryScreen(
     val horizontalPad = deviceProfile.contentPadding
     val isNothing = designStyle == DesignStyle.NOTHING_OS
     val focusManager = LocalFocusManager.current
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     val savedSearchQuery by viewModel.savedSearchQuery.collectAsStateWithLifecycle()
     val filteredSavedArticles by viewModel.filteredSavedArticles.collectAsStateWithLifecycle()
@@ -103,7 +106,7 @@ fun SavedLibraryScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back to Feed",
+                    contentDescription = strings.backDesc,
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -114,14 +117,14 @@ fun SavedLibraryScreen(
                     .padding(start = 4.dp)
             ) {
                 Text(
-                    text = if (isNothing) "OFFLINE ARCHIVE" else "Saved Offline Library",
+                    text = if (isNothing) strings.savedTitleNothing else strings.savedTitleMaterial,
                     style = if (isNothing) MaterialTheme.typography.labelLarge else MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isNothing) "${savedArticles.size} DISPATCHES CACHED LOCALLY" else "${savedArticles.size} articles available offline",
+                    text = if (isNothing) strings.savedCountNothingFmt.format(savedArticles.size) else strings.savedCountMaterialFmt.format(savedArticles.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 1,
@@ -138,7 +141,7 @@ fun SavedLibraryScreen(
                     modifier = Modifier.testTag("saved_clear_all_button")
                 ) {
                     Text(
-                        text = if (isNothing) "[CLEAR ALL]" else "Clear All",
+                        text = if (isNothing) strings.clearAllNothing else strings.clearAllMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = SignalRed
                     )
@@ -167,7 +170,7 @@ fun SavedLibraryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Bookmarks,
-                            contentDescription = "Offline Archive",
+                            contentDescription = strings.offlineActiveMaterial,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(16.dp)
                         )
@@ -175,12 +178,12 @@ fun SavedLibraryScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isNothing) "ROOM SQLITE PERSISTENCE // ACTIVE" else "Offline Storage Active",
+                        text = if (isNothing) strings.offlineActiveNothing else strings.offlineActiveMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Full articles, 3-source registries, and discrepancy audits saved locally.",
+                        text = strings.offlineActiveDesc,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -198,7 +201,7 @@ fun SavedLibraryScreen(
                     .testTag("saved_search_input"),
                 placeholder = {
                     Text(
-                        text = if (isNothing) "SEARCH SAVED ARCHIVE..." else "Search saved articles...",
+                        text = if (isNothing) strings.savedSearchNothing else strings.savedSearchMaterial,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1,
@@ -208,7 +211,7 @@ fun SavedLibraryScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Search,
-                        contentDescription = "Search saved archive",
+                        contentDescription = strings.savedSearchMaterial,
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -221,7 +224,7 @@ fun SavedLibraryScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
-                                contentDescription = "Clear archive search",
+                                contentDescription = strings.clearSearchDesc,
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -254,18 +257,18 @@ fun SavedLibraryScreen(
                     if (!isNothing) {
                         ExpressiveEmptyStateMotif(
                             icon = Icons.Outlined.Bookmarks,
-                            iconContentDescription = "Empty offline archive"
+                            iconContentDescription = strings.offlineEmptyMaterial
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     }
                     Text(
-                        text = if (isNothing) "[OFFLINE ARCHIVE EMPTY]" else "No Saved Articles",
+                        text = if (isNothing) strings.offlineEmptyNothing else strings.offlineEmptyMaterial,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Tap the bookmark icon on any factual dispatch to download it for offline distraction-free reading.",
+                        text = strings.offlineEmptyHint,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -282,7 +285,7 @@ fun SavedLibraryScreen(
                         )
                     ) {
                         Text(
-                            text = if (isNothing) "BROWSE FACTUAL WIRES" else "Browse Wires",
+                            text = if (isNothing) strings.browseWiresNothing else strings.browseWiresMaterial,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -302,12 +305,12 @@ fun SavedLibraryScreen(
                     if (!isNothing) {
                         ExpressiveEmptyStateMotif(
                             icon = Icons.Outlined.Search,
-                            iconContentDescription = "No matching saved articles"
+                            iconContentDescription = strings.noSavedMatchMaterial
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     }
                     Text(
-                        text = if (isNothing) "[NO MATCHING SAVED DISPATCHES]" else "No Matching Saved Articles",
+                        text = if (isNothing) strings.noSavedMatchNothing else strings.noSavedMatchMaterial,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -321,7 +324,7 @@ fun SavedLibraryScreen(
                         )
                     ) {
                         Text(
-                            text = if (isNothing) "CLEAR SEARCH" else "Clear Search",
+                            text = if (isNothing) strings.clearSearchNothing else strings.clearSearchMaterial,
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
@@ -356,8 +359,9 @@ fun SavedLibraryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val catLabel = strings.categoryLabel(article.category, isNothing)
                                 Text(
-                                    text = if (isNothing) article.category else article.category.lowercase().split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } },
+                                    text = catLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (article.category == "PALESTINE & GAZA") SignalRed else MaterialTheme.colorScheme.secondary,
                                     maxLines = 1,
@@ -376,7 +380,7 @@ fun SavedLibraryScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Remove from offline storage",
+                                        contentDescription = strings.removeOfflineDesc,
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -399,7 +403,7 @@ fun SavedLibraryScreen(
                                     progress = article.readingProgress,
                                     modifier = Modifier.testTag("saved_dots_progress_${article.id}"),
                                     totalSegments = 10,
-                                    labelPrefix = "SAVED READING PROGRESS"
+                                    labelPrefix = strings.savedReadingProgressPrefix
                                 )
                             } else {
                                 Row(
@@ -407,7 +411,7 @@ fun SavedLibraryScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "Reading progress",
+                                        text = strings.readingProgressLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
@@ -445,7 +449,7 @@ fun SavedLibraryScreen(
                                     color = MaterialTheme.colorScheme.secondary
                                 )
                                 Text(
-                                    text = "${article.readTimeMinutes}M READ",
+                                    text = if (isNothing) strings.readMinutesNothingFmt.format(article.readTimeMinutes) else strings.readMinutesShortFmt.format(article.readTimeMinutes),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
@@ -466,13 +470,13 @@ fun SavedLibraryScreen(
             onDismissRequest = { showClearConfirmDialog = false },
             title = {
                 Text(
-                    text = if (isNothing) "CLEAR OFFLINE ARCHIVE?" else "Clear Offline Archive?",
+                    text = if (isNothing) strings.clearDialogNothing else strings.clearDialogMaterial,
                     style = MaterialTheme.typography.titleMedium
                 )
             },
             text = {
                 Text(
-                    text = "This removes all ${savedArticles.size} saved dispatches and reading progress stored locally on your device.",
+                    text = strings.clearDialogBodyFmt.format(savedArticles.size),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -486,14 +490,14 @@ fun SavedLibraryScreen(
                     modifier = Modifier.testTag("saved_confirm_clear_all_button")
                 ) {
                     Text(
-                        text = if (isNothing) "CLEAR" else "Clear All",
+                        text = if (isNothing) strings.clearConfirmNothing else strings.clearAllMaterial,
                         color = SignalRed
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmDialog = false }) {
-                    Text(text = if (isNothing) "CANCEL" else "Cancel")
+                    Text(text = if (isNothing) strings.cancelNothing else strings.cancelMaterial)
                 }
             }
         )

@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">NewsThing</string>
+    <string name="github_repo_url">https://github.com/DemonCodes-tech/Newsthing</string>
+    <string name="github_repo_label_nothing">مستودع GITHUB // التحديثات</string>
+    <string name="github_repo_label_material">التحقق من التحديثات على GitHub</string>
+    <string name="github_repo_subtitle">github.com/DemonCodes-tech/Newsthing • أبلغ عن الأخطاء وتحقق من الإصدارات</string>
+    <string name="update_log_title_nothing">سجل التحديثات والإصدارات</string>
+    <string name="update_log_title_material">سجل التحديثات</string>
+    <string name="marin_update_watch_note">\"يا إلهي، أحب هذه التحديثات الجديدة للغاية لأنني رغم أنني يابانية، أستطيع الآن التحدث عن أي لغة أريدها حرفياً—مدهش جداً، أليس كذلك؟! ✨ همسة… معلومة طريفة: كان لـ NewsThing اسم رمزي سري لأنمي أثناء تطويره—جرّب النقر على عنوان التطبيق بالأعلى إذا أردت معرفة سبب وجودي هنا~\"</string>
+    <string name="contributors_title_nothing">المساهمون في NEWSTHING</string>
+    <string name="contributors_title_material">المساهمون في NewsThing</string>
+    <string name="contributor_name_giver_role">مُبتكر الاسم</string>
+    <string name="contributor_name_giver_handle">u/Fall_Spezialgelagert</string>
+    <string name="contributor_name_giver_platform">Reddit</string>
+    <string name="contributor_name_giver_desc">أطلق على NewsThing اسمه الرسمي على Reddit.</string>
+    <string name="marin_contributors_thanks">\"شكراً لكم يا أصدقاء!\"</string>
+    <string name="contributors_beta_testers_heading_nothing">مختبرو النسخة التجريبية</string>
+    <string name="contributors_beta_testers_heading_material">مختبرو النسخة التجريبية</string>
+    <string name="contributor_beta_tester_role">مُختبر تجريبي</string>
+    <string name="contributor_beta_tester_desc">اختبر الإصدارات المبكرة وساعد في صقل NewsThing.</string>
+    <string name="contributor_beta_tester_adomio">Adomio</string>
+    <string name="contributor_beta_tester_sharpxii">sharpxii_</string>
+    <string name="nav_my_feed_nothing">خلاصتي</string>
+    <string name="nav_my_feed_material">خلاصتي</string>
+    <string name="nav_world_nothing">العالم</string>
+    <string name="nav_world_material">العالم</string>
+    <string name="setup_returning_upgrade_note">أهلاً بعودتك! تم الحفاظ على جميع إعدادات المظهر والوكالات المفضلة والتنبيهات والأخبار المحفوظة.</string>
+    <string name="marin_origin_badge_nothing">سر // الاسم الرمزي: مارين</string>
+    <string name="marin_origin_badge_material">قصة سرية • الاسم الرمزي: مارين</string>
+    <string name="marin_origin_title_nothing">لماذا أنا دليلتك // قصة البداية</string>
+    <string name="marin_origin_title_material">لماذا تم اختياري كدليلتك</string>
+    <string name="marin_origin_story">\"هش… لقد وجدت السر بالفعل! هل تريد أن تعرف لماذا أنا دليلتك في الشرح؟ حسناً، إليك القصة الحقيقية: مبتكر هذا التطبيق يعشق شخصيات الأنمي كثيراً! ذات يوم قرر مشاهدة My Dress-Up Darling، وأحب الأنمي بشدة—خصوصاً شخصيتي!\n\nلذلك أثناء بنائه لهذا التطبيق بالكامل من الصفر، أطلق على المشروع الاسم الرمزي \'Marin\' حتى وجد أخيراً اسماً حقيقياً للتطبيق. وحتى بعد أن أصبح اسمه NewsThing، أبقاني هنا لأشجعك دائماً!\"</string>
+    <string name="marin_origin_codename_note_nothing">سجل الأرشيف // الاسم الرمزي \'MARIN\' -&gt; NEWSTHING</string>
+    <string name="marin_origin_codename_note_material">الاسم الرمزي للمشروع: Marin • الإصدار الرسمي: NewsThing</string>
+    <string name="marin_origin_dismiss_nothing">[إغلاق السر]</string>
+    <string name="marin_origin_dismiss_material">فهمت، السر محفوظ!</string>
+</resources>

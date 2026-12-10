@@ -15,6 +15,8 @@ import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.notifications.NewsNotificationHelper
 import com.example.data.repository.NewsRepository
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppStrings
 import com.example.ui.viewmodel.NotificationPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,8 +35,9 @@ class NewsLiveSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ensureLiveSyncChannel()
-        val notification = buildForegroundNotification("Monitoring verified global & personal feeds")
+        val strings = AppStrings.of(AppLanguageManager.getEffectiveLanguage(applicationContext))
+        ensureLiveSyncChannel(strings.liveSyncChannelName, strings.liveSyncChannelDesc)
+        val notification = buildForegroundNotification(strings.liveSyncTitle, strings.liveSyncStatus)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -53,6 +56,7 @@ class NewsLiveSyncService : Service() {
 
                 while (isActive) {
                     runCatching {
+                        repository.setLanguage(AppLanguageManager.getEffectiveLanguage(applicationContext))
                         val articles = repository.refresh()
                         val prefs = applicationContext.getSharedPreferences("nothing_news_prefs", Context.MODE_PRIVATE)
                         val notifPrefs = NotificationPreferences(
@@ -85,24 +89,24 @@ class NewsLiveSyncService : Service() {
         super.onDestroy()
     }
 
-    private fun ensureLiveSyncChannel() {
+    private fun ensureLiveSyncChannel(channelName: String, channelDesc: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val channel = NotificationChannel(
                 CHANNEL_LIVE_SYNC,
-                "NewsThing Background Sync Service",
+                channelName,
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Persistent live wire synchronization status for NewsThing."
+                description = channelDesc
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)
         }
     }
 
-    private fun buildForegroundNotification(statusText: String) = NotificationCompat.Builder(this, CHANNEL_LIVE_SYNC)
+    private fun buildForegroundNotification(title: String, statusText: String) = NotificationCompat.Builder(this, CHANNEL_LIVE_SYNC)
         .setSmallIcon(R.drawable.ic_notification_wire)
-        .setContentTitle("NewsThing // Live Background Sync")
+        .setContentTitle(title)
         .setContentText(statusText)
         .setOngoing(true)
         .setPriority(NotificationCompat.PRIORITY_LOW)

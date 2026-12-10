@@ -7,6 +7,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppStrings
 
 const val NEWSTHING_GITHUB_URL = "https://github.com/DemonCodes-tech/Newsthing"
 const val CURRENT_RELEASE_VERSION = "v2.2.0"
@@ -23,14 +25,22 @@ data class AppReleaseNote(
 val NEWSTHING_RELEASE_LOG = listOf(
     AppReleaseNote(
         version = CURRENT_RELEASE_VERSION,
-        title = "Easier Reading, Playful Motion & Design Fixes",
-        summary = "Clearer text in Nothing OS Light Mode, bigger text up to 150%, floating morphing shapes, pulsing red dots, gentle touch vibrations, squiggling reading bars, and faster news loading.",
+        title = "6 Languages, Live Auto-Translation, Marin Language Card, Full In-App Stories & Zero-Scroll Cards",
+        summary = "Full Arabic (RTL), Simplified & Traditional Chinese, English, French, Russian, and Spanish support with automatic phone language matching, live auto-translation of every new story, Marin holding the Step 1 Language Card & new chibi Update Watch portrait, zero-scroll full-fit dialogue cards, folded-paper heart logo, and full in-app stories.",
         isCurrent = true,
         oldHighlights = listOf(
             "Where It Started (Nothing News v1.0.0): Launched as a clean black-and-white news reader inspired by Nothing OS, with 3-source fact checking, red alert accents, and an offline Saved Library.",
-            "What Felt Rough Before (v1.0.0 -> v2.1.0): Stories loaded slowly one by one, words could disappear on Nothing Light Mode buttons, app text size couldn't scale for easier reading, backgrounds stayed still, and reading bars were plain straight lines."
+            "What Felt Rough Before (v1.0.0 -> v2.1.0): Stories needed external websites for full text, loaded slowly one by one, words could disappear on Nothing Light Mode buttons, text size couldn't scale, speech bubbles clipped text into scroll boxes, and the entire app only spoke English."
         ),
         newHighlights = listOf(
+            "6 Global Languages (7 Variants) & Auto Device Match: Full localization across Arabic (with RTL mirroring), Simplified Chinese, Traditional Chinese, English, French, Russian, and Spanish—matching your phone's default language automatically with instant switching and zero leftover English.",
+            "Auto Live Story & Full-Article Translation: Every newly fetched RSS wire story and full in-app article automatically translates into your chosen language with on-device translation support and fast local caching.",
+            "Step 1 Marin Language Card & Chibi Update Watch: Added Marin holding the interactive Language Card as Tutorial Step 1 of 10, plus Marin's new Update Log illustration celebrating talking about any language despite being Japanese.",
+            "Full-Fit Zero-Scroll Cards & Speech Bubbles: Expanded all tutorial speech bubbles and lore cards so every line of Marin's dialogue fits cleanly without internal scrolling.",
+            "New Folded-Paper Heart Logo: Refreshed NewsThing's app icon, in-app header emblem, and README artwork with a crisp folded paper and black-and-pink heart.",
+            "Full Stories & Updates Inside the App: Stories automatically fetch full multi-paragraph text, images, and key facts when opened—plus an Update button in the reader so you never have to leave for external websites.",
+            "Saved Reading Progress Kept Safe: Updating a saved story refreshes its offline content while preserving your exact reading progress.",
+            "Theme Status Badges (Pulsing Dot & Morphing Shapes): Feed headers, story cards, and the reader now feature a pulsing Signal Red dot in Nothing OS and continuously morphing M3 shapes in Material You.",
             "Clear Words in Light Mode: Fixed a color bug in Nothing OS Light Mode so selected buttons and cards never hide text.",
             "Bigger App Text (Up to 150%): Added an easy text-size slider in Settings and the setup guide to make every word in the app larger and easier to read.",
             "Floating Material You Shapes: Added colorful background shapes and subtle corner accents that float around the screen and smoothly shift between 9 playful forms.",
@@ -108,9 +118,10 @@ fun openGitHubRepository(context: Context) {
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
+        val strings = AppStrings.of(AppLanguageManager.getEffectiveLanguage(context))
         Toast.makeText(
             context,
-            "No browser app found to open $NEWSTHING_GITHUB_URL",
+            strings.noBrowserToastFmt.format(NEWSTHING_GITHUB_URL),
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -124,9 +135,10 @@ fun openRedditProfile(context: Context, username: String) {
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
+        val strings = AppStrings.of(AppLanguageManager.getEffectiveLanguage(context))
         Toast.makeText(
             context,
-            "No browser app found to open $url",
+            strings.noBrowserToastFmt.format(url),
             Toast.LENGTH_SHORT
         ).show()
     }

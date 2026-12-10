@@ -67,6 +67,8 @@ import com.example.ui.theme.NothingRedTintDark
 import com.example.ui.theme.NothingRedTintLight
 import com.example.ui.theme.ScallopedSquircleShape
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -94,6 +96,7 @@ fun MarinPrivacyStatementCard(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val shape = RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
     val imageSize = if (compact) 52.dp else 64.dp
 
@@ -186,7 +189,7 @@ fun MarinPrivacyStatementCard(
                             .background(SignalRed)
                     )
                     Text(
-                        text = if (isNothing) "ZERO TELEMETRY // NO TRACKING" else "Zero Data Collection",
+                        text = if (isNothing) strings.zeroTelemetryNothing else strings.zeroTelemetryMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -197,7 +200,7 @@ fun MarinPrivacyStatementCard(
                 }
 
                 Text(
-                    text = "\"We don't give a shit about your info or data.\"",
+                    text = strings.privacyQuote,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
@@ -206,7 +209,7 @@ fun MarinPrivacyStatementCard(
                 )
 
                 Text(
-                    text = "No accounts, no analytics, no ad IDs, no servers. Preferences and saved wires stay 100% on your device.",
+                    text = strings.privacyBody,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = if (compact) 9.sp else 10.sp,
@@ -225,6 +228,7 @@ fun DeviceNotificationAccessBanner(
     onSendTestNotification: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val shape = RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
     val isDark = LocalIsDarkTheme.current
     val greenBg = if (isDark) NothingGreenTintDark else NothingGreenTintLight
@@ -267,9 +271,9 @@ fun DeviceNotificationAccessBanner(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (hasPermission) {
-                        if (isNothing) "DEVICE ALERTS // GRANTED" else "Device Alerts Enabled"
+                        if (isNothing) strings.deviceAlertsGrantedNothing else strings.deviceAlertsGrantedMaterial
                     } else {
-                        if (isNothing) "ALLOW DEVICE NOTIFICATIONS" else "Enable Real Notifications"
+                        if (isNothing) strings.deviceAlertsAllowNothing else strings.deviceAlertsAllowMaterial
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (hasPermission) MaterialTheme.colorScheme.onSurface else SignalRed,
@@ -277,11 +281,7 @@ fun DeviceNotificationAccessBanner(
                     fontSize = 9.5.sp
                 )
                 Text(
-                    text = if (hasPermission) {
-                        "System dispatches ready for earthquakes, Gaza wires & WHO alerts."
-                    } else {
-                        "Grant notification access so NewsThing can push live alerts."
-                    },
+                    text = if (hasPermission) strings.deviceAlertsGrantedDesc else strings.deviceAlertsAllowDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 8.5.sp,
@@ -311,9 +311,9 @@ fun DeviceNotificationAccessBanner(
             ) {
                 Text(
                     text = if (hasPermission) {
-                        if (isNothing) "TEST" else "Test"
+                        if (isNothing) strings.testNothing else strings.testMaterial
                     } else {
-                        if (isNothing) "ALLOW" else "Allow"
+                        if (isNothing) strings.allowCapsNothing else strings.allowMaterial
                     },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
@@ -338,6 +338,7 @@ fun MarinNotificationPermissionOverlay(
         onDismiss()
     }
 
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val bubbleBg = MaterialTheme.colorScheme.surfaceContainerHigh
     val bubbleBorder = if (isNothing) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
 
@@ -389,7 +390,7 @@ fun MarinNotificationPermissionOverlay(
                                 .background(SignalRed)
                         )
                         Text(
-                            text = if (isNothing) "PERMISSION // LIVE WIRE ALERTS" else "Live Dispatch Notifications",
+                            text = if (isNothing) strings.notifOverlayNothing else strings.notifOverlayMaterial,
                             style = MaterialTheme.typography.labelMedium,
                             color = SignalRed,
                             fontWeight = FontWeight.Bold
@@ -456,14 +457,14 @@ fun MarinNotificationPermissionOverlay(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = if (isNothing) "MARIN KITAGAWA // ALERTS" else "Marin Kitagawa • Alerts",
+                                    text = if (isNothing) strings.marinAlertsNothing else strings.marinAlertsMaterial,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.5.sp
                                 )
                                 Text(
-                                    text = "Hey! Allow device notifications so I can actually ping you for earthquakes, tsunamis, Gaza humanitarian updates, and WHO health alerts! Zero spam—only what you toggle on!",
+                                    text = strings.marinAlertsPitch,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 11.sp,
@@ -494,7 +495,7 @@ fun MarinNotificationPermissionOverlay(
                         shape = RoundedCornerShape(if (isNothing) 2.dp else 20.dp)
                     ) {
                         Text(
-                            text = if (isNothing) "NOT NOW" else "Not Now",
+                            text = if (isNothing) strings.notNowNothing else strings.notNowMaterial,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             softWrap = false
@@ -514,7 +515,7 @@ fun MarinNotificationPermissionOverlay(
                         )
                     ) {
                         Text(
-                            text = if (isNothing) "ALLOW NOTIFS ->" else "Allow Notifications",
+                            text = if (isNothing) strings.allowNotifsNothing else strings.allowNotifsMaterial,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -533,6 +534,7 @@ fun ContributorsOfNewsThingCard(
     contentPadding: androidx.compose.ui.unit.Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val context = androidx.compose.ui.platform.LocalContext.current
 
     NothingCard(
@@ -591,7 +593,7 @@ fun ContributorsOfNewsThingCard(
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = if (isNothing) "HALL OF FAME" else "Hall of Fame",
+                        text = if (isNothing) strings.hallOfFameNothing else strings.hallOfFameMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isNothing) SignalRed else MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
@@ -678,7 +680,7 @@ fun ContributorsOfNewsThingCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
-                            text = if (isNothing) "MARIN // COMMUNITY SHOUTOUT" else "Marin Kitagawa • Shoutout",
+                            text = if (isNothing) strings.marinShoutoutNothing else strings.marinShoutoutMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -691,7 +693,7 @@ fun ContributorsOfNewsThingCard(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = "Huge love to the awesome humans helping shape NewsThing!",
+                            text = strings.marinShoutoutSub,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                             fontSize = 10.sp,

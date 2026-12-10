@@ -23,6 +23,40 @@ interface ArticleDao {
     @Query("UPDATE saved_articles SET readingProgress = MAX(readingProgress, :progress) WHERE id = :id")
     suspend fun updateProgress(id: String, progress: Float)
 
+    @Query(
+        """
+        UPDATE saved_articles
+        SET title = :title,
+            summary = :summary,
+            content = :content,
+            timestampString = :timestampString,
+            keyFactsJoined = :keyFactsJoined,
+            verifiedSourcesSerialized = :verifiedSourcesSerialized,
+            imageCaption = :imageCaption,
+            imageUrl = :imageUrl,
+            readTimeMinutes = :readTimeMinutes,
+            sourceUrl = :sourceUrl,
+            isFullArticleLoaded = :isFullArticleLoaded,
+            lastUpdatedString = :lastUpdatedString
+        WHERE id = :id
+        """
+    )
+    suspend fun updateArticleContent(
+        id: String,
+        title: String,
+        summary: String,
+        content: String,
+        timestampString: String,
+        keyFactsJoined: String,
+        verifiedSourcesSerialized: String,
+        imageCaption: String,
+        imageUrl: String?,
+        readTimeMinutes: Int,
+        sourceUrl: String?,
+        isFullArticleLoaded: Boolean,
+        lastUpdatedString: String?
+    )
+
     @Query("DELETE FROM saved_articles WHERE id = :id")
     suspend fun deleteById(id: String)
 

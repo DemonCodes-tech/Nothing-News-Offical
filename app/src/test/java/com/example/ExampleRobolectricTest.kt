@@ -20,6 +20,12 @@ import com.example.ui.theme.DesignStyle
 import com.example.ui.theme.calculateDeviceProfile
 import com.example.ui.viewmodel.NewsViewModel
 import com.example.ui.viewmodel.NotificationPreferences
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppLanguageOption
+import com.example.localization.AppStrings
+import com.example.localization.CuratedStoryLocalizer
+import com.example.localization.LiveStoryTranslator
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -231,6 +237,9 @@ class ExampleRobolectricTest {
     assertEquals(CURRENT_RELEASE_VERSION, latest.version)
     assertEquals("v2.2.0", latest.version)
     assertTrue(latest.oldHighlights.any { it.contains("Nothing News", ignoreCase = true) })
+    assertTrue(latest.newHighlights.any { it.contains("Folded-Paper Heart Logo", ignoreCase = true) })
+    assertTrue(latest.newHighlights.any { it.contains("Full Stories & Updates Inside the App", ignoreCase = true) })
+    assertTrue(latest.newHighlights.any { it.contains("Theme Status Badges", ignoreCase = true) })
     assertTrue(latest.newHighlights.any { it.contains("Light Mode", ignoreCase = true) })
     assertTrue(latest.newHighlights.any { it.contains("150%", ignoreCase = true) })
     assertTrue(latest.newHighlights.any { it.contains("Floating Material You Shapes", ignoreCase = true) })
@@ -238,6 +247,7 @@ class ExampleRobolectricTest {
     assertTrue(latest.newHighlights.any { it.contains("Gentle Vibrations", ignoreCase = true) })
     assertTrue(latest.newHighlights.any { it.contains("Squiggling & Dot Progress Bars", ignoreCase = true) })
     assertTrue(latest.newHighlights.any { it.contains("Saved Library", ignoreCase = true) })
+    assertNotNull(androidx.core.content.ContextCompat.getDrawable(context, R.drawable.newsthing_logo_1795784768721))
   }
 
   @Test
@@ -328,10 +338,10 @@ class ExampleRobolectricTest {
     val database = com.example.data.local.AppDatabase.getDatabase(context)
     val vm = NewsViewModel(NewsRepository(database.articleDao()), context)
 
-    assertEquals(9, NewsViewModel.TOTAL_TUTORIAL_STEPS)
+    assertEquals(10, NewsViewModel.TOTAL_TUTORIAL_STEPS)
     assertTrue(vm.showTutorial.value)
     assertTrue(vm.isUpgradingOldUser.value)
-    assertEquals(5, vm.tutorialStep.value)
+    assertEquals(6, vm.tutorialStep.value)
     assertEquals(DesignStyle.MATERIAL_YOU, vm.designStyle.value)
     assertFalse(vm.isDarkMode.value)
     assertTrue(vm.favoriteBroadcasters.value.contains("dw"))
@@ -968,5 +978,300 @@ class ExampleRobolectricTest {
     assertEquals(14, com.example.ui.components.computeActiveDotCount(1.0f, 14))
     assertEquals(14, com.example.ui.components.computeActiveDotCount(1.5f, 14))
     assertEquals(9, com.example.ui.components.computeActiveDotCount(9f / 9f, 9))
+  }
+
+  @Test
+  fun `live feed service parses article link and extracts full in-app story html`() {
+    val service = com.example.data.remote.LiveNewsFeedService()
+    val rssXml = """
+      <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+        <channel>
+          <item>
+            <title>Global Solar Microgrid Expands Across Rural Clinics</title>
+            <link>http://example.org/news/solar-microgrid</link>
+            <description>Initial short summary from RSS wire.</description>
+            <pubDate>Tue, 25 Nov 2026 10:00:00 GMT</pubDate>
+          </item>
+        </channel>
+      </rss>
+    """.trimIndent()
+
+    val parsed = service.parseRssFeed(rssXml, "Reuters", "RTR")
+    assertEquals(1, parsed.size)
+    val base = parsed.first()
+    assertEquals("https://example.org/news/solar-microgrid", base.sourceUrl)
+    assertFalse(base.isFullArticleLoaded)
+
+    val pageHtml = """
+      <html>
+        <head>
+          <meta property="og:image" content="http://cdn.example.org/microgrid.jpg" />
+          <meta name="description" content="Engineers connected 42 clinics to clean solar power across three provinces this week." />
+        </head>
+        <body>
+          <nav><p>Subscribe now to our daily newsletter for breaking updates and cookie policy info.</p></nav>
+          <article>
+            <p>Engineers commissioned forty-two battery-backed solar microgrids supporting regional rural health clinics this week.</p>
+            <p>Health ministry telemetry confirms continuous cold-chain refrigeration for vaccines and uninterrupted maternity ward power.</p>
+            <p>Independent auditors verified local grid output across three provinces with zero fuel supply interruptions.</p>
+          </article>
+          <footer><p>All rights reserved 2026 Example News.</p></footer>
+        </body>
+      </html>
+    """.trimIndent()
+
+    val enriched = service.extractArticleFromHtml(pageHtml, base)
+    assertTrue(enriched.isFullArticleLoaded)
+    assertEquals("https://cdn.example.org/microgrid.jpg", enriched.imageUrl)
+    assertTrue(enriched.content.contains("forty-two battery-backed solar microgrids"))
+    assertTrue(enriched.content.contains("uninterrupted maternity ward power"))
+    assertFalse(enriched.content.contains("cookie policy", ignoreCase = true))
+    assertFalse(enriched.content.contains("All rights reserved", ignoreCase = true))
+    assertNotNull(enriched.lastUpdatedString)
+    assertTrue(enriched.keyFacts.size >= 2)
+  }
+
+  @Test
+  fun `updating a saved story refreshes full content while preserving reading progress`() = kotlinx.coroutines.runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val database = com.example.data.local.AppDatabase.getDatabase(context)
+    val dao = database.articleDao()
+    dao.deleteAllSaved()
+
+    val repo = NewsRepository(dao)
+    val initialArticle = NewsArticle(
+      id = "live-rss-update-test",
+      title = "Ocean Observatory Deploys Deep Sea Buoy Array",
+      summary = "Short initial summary.",
+      content = "Short initial summary.",
+      source = "UN News",
+      category = "CLIMATE",
+      timestampString = "10m ago",
+      factScore = 99,
+      primarySourcesCount = 3,
+      readingProgress = 0.42f,
+      sourceUrl = "https://example.org/ocean-array",
+      isFullArticleLoaded = false
+    )
+    repo.toggleSaveArticle(initialArticle, isCurrentlySaved = false)
+
+    val updatedFull = initialArticle.copy(
+      content = "Full multi-paragraph dispatch loaded directly inside the app.\n\nSecond verified paragraph with deep oceanographic measurements.",
+      isFullArticleLoaded = true,
+      lastUpdatedString = "Updated 10:45",
+      readTimeMinutes = 4,
+      readingProgress = 0.0f // ensure content update does NOT clobber persisted 0.42f progress
+    )
+    repo.updateSavedArticlePreservingProgress(updatedFull)
+
+    val persisted = dao.getSavedById("live-rss-update-test")?.toDomainModel()
+    assertNotNull(persisted)
+    assertEquals(0.42f, persisted?.readingProgress ?: 0f, 0.001f)
+    assertTrue(persisted?.isFullArticleLoaded == true)
+    assertEquals("Updated 10:45", persisted?.lastUpdatedString)
+    assertTrue(persisted?.content?.contains("deep oceanographic measurements") == true)
+  }
+
+  @Test
+  fun `app language manager resolves device locale automatically across all 6 supported languages`() {
+    assertEquals(AppLanguageOption.ARABIC, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("ar")))
+    assertEquals(AppLanguageOption.ARABIC, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("ar-EG")))
+    assertEquals(AppLanguageOption.CHINESE_SIMPLIFIED, AppLanguageManager.resolveFromLocale(Locale.SIMPLIFIED_CHINESE))
+    assertEquals(AppLanguageOption.CHINESE_SIMPLIFIED, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("zh-CN")))
+    assertEquals(AppLanguageOption.CHINESE_TRADITIONAL, AppLanguageManager.resolveFromLocale(Locale.TRADITIONAL_CHINESE))
+    assertEquals(AppLanguageOption.CHINESE_TRADITIONAL, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("zh-TW")))
+    assertEquals(AppLanguageOption.CHINESE_TRADITIONAL, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("zh-HK")))
+    assertEquals(AppLanguageOption.FRENCH, AppLanguageManager.resolveFromLocale(Locale.FRENCH))
+    assertEquals(AppLanguageOption.FRENCH, AppLanguageManager.resolveFromLocale(Locale.CANADA_FRENCH))
+    assertEquals(AppLanguageOption.RUSSIAN, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("ru")))
+    assertEquals(AppLanguageOption.SPANISH, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("es")))
+    assertEquals(AppLanguageOption.SPANISH, AppLanguageManager.resolveFromLocale(Locale.forLanguageTag("es-MX")))
+    assertEquals(AppLanguageOption.ENGLISH, AppLanguageManager.resolveFromLocale(Locale.ENGLISH))
+    assertEquals(AppLanguageOption.ENGLISH, AppLanguageManager.resolveFromLocale(Locale.JAPANESE))
+  }
+
+  @Test
+  fun `marin step 1 dialogue and update watch speech match verbatim requirements`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val enStrings = AppStrings.of(AppLanguageOption.ENGLISH)
+
+    // Tutorial Dialogues must have 10 steps total
+    assertEquals(10, enStrings.tutorialDialogues.size)
+
+    // Step 0 (Step 1 in UI) exact verbatim Marin speech check
+    val step0Speech = enStrings.tutorialDialogues[0]
+    assertTrue(step0Speech.contains("Hiii~! Welcome to NewsThing!! 💕"))
+    assertTrue(step0Speech.contains("Lookie here, I'm holding up the language card just for you~!"))
+    assertTrue(step0Speech.contains("NewsThing totally already matched your phone's default language all by itself!"))
+    assertTrue(step0Speech.contains("Maji convenient, right?! ✨"))
+    assertTrue(step0Speech.contains("Arabic, Simplified or Traditional Chinese, English, French, Russian, or Spanish"))
+    assertTrue(step0Speech.contains("the whole app, all my tips, alerts, and built-in stories flip instantly!"))
+    assertTrue(step0Speech.contains("Pick whatever feels best for you and let's gooo! 🏃‍♀️💨"))
+
+    // Marin Update Log speech exact verbatim check
+    val updateNote = enStrings.marinUpdateWatchNote
+    assertTrue(updateNote.contains("Omg, I literally love these new updates so much because even though I'm Japanese, I can now talk about literally any language I want—maji amazing, right?! ✨"))
+    assertTrue(updateNote.contains("codename", ignoreCase = true))
+
+    // User attached assets exist in drawables
+    assertNotNull(context.getDrawable(R.drawable.marin_language_card))
+    assertNotNull(context.getDrawable(R.drawable.marin_update_watch))
+  }
+
+  @Test
+  fun `all seven language string catalogs provide complete translations without empty keys`() {
+    val languages = listOf(
+      AppLanguageOption.ENGLISH,
+      AppLanguageOption.ARABIC,
+      AppLanguageOption.CHINESE_SIMPLIFIED,
+      AppLanguageOption.CHINESE_TRADITIONAL,
+      AppLanguageOption.FRENCH,
+      AppLanguageOption.RUSSIAN,
+      AppLanguageOption.SPANISH
+    )
+
+    languages.forEach { lang ->
+      val strings = AppStrings.of(lang)
+      assertEquals(10, strings.tutorialDialogues.size)
+      assertEquals(10, strings.nextButtonsNothing.size)
+      assertEquals(10, strings.nextButtonsMaterial.size)
+      assertTrue(strings.navFeed.isNotBlank())
+      assertTrue(strings.navSaved.isNotBlank())
+      assertTrue(strings.navSettings.isNotBlank())
+      assertTrue(strings.categoryNames.isNotEmpty())
+      assertTrue(strings.countryNames.isNotEmpty())
+      assertTrue(strings.topicLabels.isNotEmpty())
+      assertTrue(strings.releaseLog.isNotEmpty())
+
+      // Verify every String.format template across all 7 languages formats cleanly without exceptions
+      assertTrue(strings.navSavedCountFmt.format(3).contains("3"))
+      assertTrue(strings.liveFullNothingFmt.format("12:00").isNotBlank())
+      assertTrue(strings.outletsSyncInFmt.format("04:00").isNotBlank())
+      assertTrue(strings.outletsCheckInFmt.format("04:00").isNotBlank())
+      assertTrue(strings.verifiedChannelsFmt.format(100).contains("100"))
+      assertTrue(strings.categoriesBtnNothingFmt.format(5).contains("5"))
+      assertTrue(strings.categoriesBtnMaterialFmt.format(5).contains("5"))
+      assertTrue(strings.myFeedLensNothingFmt.format("USA", "All", "").isNotBlank())
+      assertTrue(strings.myFeedLensMaterialFmt.format("USA", "All", "").isNotBlank())
+      assertTrue(strings.myFeedSubFmt.format(5).contains("5"))
+      assertTrue(strings.filteredNothingFmt.format("CNN").contains("CNN"))
+      assertTrue(strings.filteredMaterialFmt.format("CNN").contains("CNN"))
+      assertTrue(strings.dispatchesCountNothingFmt.format(19).contains("19"))
+      assertTrue(strings.dispatchesCountMaterialFmt.format(19).contains("19"))
+      assertTrue(strings.checkedAtFmt.format("12:00").isNotBlank())
+      assertTrue(strings.liveWireCurrentFmt.format("12:00").isNotBlank())
+      assertTrue(strings.updatedAtFmt.format("12:00").isNotBlank())
+      assertTrue(strings.fullReportCaptionFmt.format("Reuters").contains("Reuters"))
+      assertTrue(strings.readMinutesNothingFmt.format(4).contains("4"))
+      assertTrue(strings.readMinutesShortFmt.format(4).contains("4"))
+      assertTrue(strings.readerTextSizeDescFmt.format(100).contains("100"))
+      assertTrue(strings.factPercentFmt.format(99).contains("99"))
+      assertTrue(strings.sourcesCountFmt.format(3).contains("3"))
+      assertTrue(strings.verifiedTimeFmt.format("10m").contains("10m"))
+      assertTrue(strings.savedCountNothingFmt.format(7).contains("7"))
+      assertTrue(strings.savedCountMaterialFmt.format(7).contains("7"))
+      assertTrue(strings.clearDialogBodyFmt.format(7).contains("7"))
+      assertTrue(strings.languageAutoDescFmt.format("English").isNotBlank())
+      assertTrue(strings.latestBadgeFmt.format("v2.2.0").contains("v2.2.0"))
+      assertTrue(strings.kernelVersionNothingFmt.format("v2.2.0").contains("v2.2.0"))
+      assertTrue(strings.kernelVersionMaterialFmt.format("v2.2.0").contains("v2.2.0"))
+      assertTrue(strings.noBrowserToastFmt.format("https://example.org").isNotBlank())
+      assertTrue(strings.yourCountryNothingFmt.format("US").isNotBlank())
+      assertTrue(strings.yourCountryMaterialFmt.format("US").isNotBlank())
+      assertTrue(strings.countryPartiesPromptFmt.format("US").isNotBlank())
+      assertTrue(strings.newsCategoriesNothingFmt.format(5).contains("5"))
+      assertTrue(strings.newsCategoriesMaterialFmt.format(5).contains("5"))
+      assertTrue(strings.genresActiveFmt.format(5).contains("5"))
+      assertTrue(strings.pickerSubtitleFmt.format(5).contains("5"))
+      assertTrue(strings.scalePreviewNothingFmt.format(100).contains("100"))
+      assertTrue(strings.scalePreviewMaterialFmt.format(100).contains("100"))
+      assertTrue(strings.setupStepNothingFmt.format(1, 10).contains("1"))
+      assertTrue(strings.setupStepMaterialFmt.format(1, 10).contains("1"))
+      assertTrue(strings.languageDetectedChipFmt.format("EN").isNotBlank())
+      assertTrue(strings.pinnedCountFmt.format(2).contains("2"))
+      assertTrue(strings.summaryTopicsFmt.format(4, 2).contains("4"))
+      assertTrue(strings.summaryOutletsFmt.format(2).contains("2"))
+      assertTrue(strings.summaryAlertsFmt.format(3, "ON").contains("3"))
+      assertTrue(strings.partiesCountFmt.format(2).contains("2"))
+      assertTrue(strings.deskBadgeFmt.format("US").contains("US"))
+      assertTrue(strings.notifConsensusFmt.format(99, 3).contains("99"))
+      assertTrue(strings.notifSubFmt.format(99, 3).contains("99"))
+    }
+  }
+
+  @Test
+  fun `curated stories localizer translates stories and categories across all languages`() {
+    val baseArticles = NewsRepository.getBaselineArticles()
+    assertEquals(19, baseArticles.size)
+
+    val arabicStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.ARABIC)
+    assertEquals(baseArticles.size, arabicStories.size)
+    assertTrue(arabicStories.any { it.title.any { c -> c in '\u0600'..'\u06FF' } })
+
+    val chineseSimpStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.CHINESE_SIMPLIFIED)
+    assertEquals(baseArticles.size, chineseSimpStories.size)
+    assertTrue(chineseSimpStories.any { it.title.any { c -> c in '\u4E00'..'\u9FFF' } })
+
+    val chineseTradStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.CHINESE_TRADITIONAL)
+    assertEquals(baseArticles.size, chineseTradStories.size)
+    assertTrue(chineseTradStories.any { it.title.any { c -> c in '\u4E00'..'\u9FFF' } })
+
+    val frenchStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.FRENCH)
+    assertEquals(baseArticles.size, frenchStories.size)
+    assertTrue(frenchStories.any { it.content.contains("de") || it.content.contains("le") || it.content.contains("les") })
+
+    val russianStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.RUSSIAN)
+    assertEquals(baseArticles.size, russianStories.size)
+    assertTrue(russianStories.any { it.title.any { c -> c in '\u0400'..'\u04FF' } })
+
+    val spanishStories = CuratedStoryLocalizer.localize(baseArticles, AppLanguageOption.SPANISH)
+    assertEquals(baseArticles.size, spanishStories.size)
+    assertTrue(spanishStories.any { it.content.contains("de") || it.content.contains("el") || it.content.contains("los") })
+  }
+
+  @Test
+  fun `live story translator translates new live feed stories into chosen language`() = kotlinx.coroutines.runBlocking {
+    val liveStory = NewsArticle(
+      id = "live-test-1",
+      title = "International Energy Agency reports clean power milestone",
+      summary = "Renewable energy production reached verified records worldwide.",
+      content = "The International Energy Agency verified unprecedented expansion of solar and wind generation.",
+      source = "Reuters",
+      category = "ENERGY",
+      timestampString = "2m ago",
+      factScore = 98,
+      primarySourcesCount = 3
+    )
+
+    val translatedEs = LiveStoryTranslator.translate(liveStory, AppLanguageOption.SPANISH)
+    assertEquals("live-test-1", translatedEs.id)
+    assertNotNull(translatedEs.title)
+
+    val translatedAr = LiveStoryTranslator.translate(liveStory, AppLanguageOption.ARABIC)
+    assertEquals("live-test-1", translatedAr.id)
+    assertNotNull(translatedAr.title)
+
+    val translatedZh = LiveStoryTranslator.translate(liveStory, AppLanguageOption.CHINESE_SIMPLIFIED)
+    assertEquals("live-test-1", translatedZh.id)
+    assertNotNull(translatedZh.title)
+  }
+
+  @Test
+  fun `setting app language in view model updates resolved language and persists preference`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val database = com.example.data.local.AppDatabase.getDatabase(context)
+    val vm = NewsViewModel(NewsRepository(database.articleDao()), context)
+
+    vm.setAppLanguage(AppLanguageOption.SPANISH)
+    assertEquals(AppLanguageOption.SPANISH, vm.appLanguagePreference.value)
+    assertEquals(AppLanguageOption.SPANISH, vm.resolvedLanguage.value)
+
+    val restoredVm = NewsViewModel(NewsRepository(database.articleDao()), context)
+    assertEquals(AppLanguageOption.SPANISH, restoredVm.appLanguagePreference.value)
+    assertEquals(AppLanguageOption.SPANISH, restoredVm.resolvedLanguage.value)
+
+    restoredVm.setAppLanguage(AppLanguageOption.ARABIC)
+    assertEquals(AppLanguageOption.ARABIC, restoredVm.appLanguagePreference.value)
+    assertEquals(AppLanguageOption.ARABIC, restoredVm.resolvedLanguage.value)
   }
 }

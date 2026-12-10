@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.example.data.local.AppDatabase
 import com.example.data.notifications.NewsNotificationHelper
 import com.example.data.repository.NewsRepository
+import com.example.localization.AppLanguageManager
 import com.example.ui.viewmodel.NotificationPreferences
 
 class NewsBackgroundSyncWorker(
@@ -17,6 +18,7 @@ class NewsBackgroundSyncWorker(
         return try {
             val dao = AppDatabase.getDatabase(applicationContext).articleDao()
             val repository = NewsRepository(dao)
+            repository.setLanguage(AppLanguageManager.getEffectiveLanguage(applicationContext))
             val articles = repository.refresh()
 
             val prefs = applicationContext.getSharedPreferences("nothing_news_prefs", Context.MODE_PRIVATE)

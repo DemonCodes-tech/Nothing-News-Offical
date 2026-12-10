@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -52,6 +54,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppLanguageOption
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
+import com.example.localization.LocalSelectedAppLanguageOption
 import com.example.ui.components.AccessibilityTextScaleControl
 import com.example.ui.components.BackgroundSyncControlPanel
 import com.example.ui.components.CURRENT_RELEASE_VERSION
@@ -64,7 +71,7 @@ import com.example.ui.components.FeedPersonalizationEditor
 import com.example.ui.components.MarinPrivacyStatementCard
 import com.example.ui.components.MechanicalSwitch
 import com.example.ui.components.NEWSTHING_GITHUB_URL
-import com.example.ui.components.NEWSTHING_RELEASE_LOG
+import com.example.ui.components.NewsThingLogoBadge
 import com.example.ui.components.NothingCard
 import com.example.ui.components.marinColorFilter
 import com.example.ui.components.openGitHubRepository
@@ -79,6 +86,7 @@ import com.example.ui.theme.ScallopedSquircleShape
 import com.example.ui.theme.SignalRed
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.NewsViewModel
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -101,6 +109,10 @@ fun SettingsScreen(
     val deviceProfile = LocalDeviceProfile.current
     val hapticEngine = LocalHapticEngine.current
     val horizontalPad = deviceProfile.contentPadding
+    val resolvedLanguage = LocalAppLanguage.current
+    val selectedLanguageOption = LocalSelectedAppLanguageOption.current
+    val strings = AppStrings.of(resolvedLanguage)
+    val systemDetectedLang = AppLanguageManager.resolveFromLocale(Locale.getDefault())
 
     Column(modifier = modifier.fillMaxSize()) {
         // --- Top Bar ---
@@ -119,13 +131,13 @@ fun SettingsScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = strings.backDesc,
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
-                text = if (isNothing) "SYSTEM CONFIGURATION" else "Settings",
+                text = if (isNothing) strings.settingsTitleNothing else strings.settingsTitleMaterial,
                 style = if (isNothing) MaterialTheme.typography.labelLarge else MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -143,6 +155,136 @@ fun SettingsScreen(
                 .padding(horizontal = horizontalPad, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(deviceProfile.itemSpacing)
         ) {
+            // App Language Selection Card
+            NothingCard(
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "settings_language_card",
+                contentPadding = deviceProfile.cardPadding
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(SignalRed)
+                        )
+                        Text(
+                            text = if (isNothing) strings.languageSectionNothing else strings.languageSectionMaterial,
+                            style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    val isSystemSelected = selectedLanguageOption == AppLanguageOption.SYSTEM
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(if (isNothing) 4.dp else 14.dp))
+                            .background(
+                                if (isSystemSelected) {
+                                    if (isNothing) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                }
+                            )
+                            .border(
+                                1.dp,
+                                if (isSystemSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
+                            )
+                            .clickable {
+                                hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                viewModel.setAppLanguage(AppLanguageOption.SYSTEM)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .testTag("settings_language_auto"),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isNothing) strings.languageAutoTitleNothing else strings.languageAutoTitleMaterial,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = strings.languageAutoDescFmt.format(systemDetectedLang.endonym),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                        if (isSystemSelected) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = strings.activeDesc,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AppLanguageOption.selectableLanguages.forEach { langOption ->
+                            val isSelected = selectedLanguageOption == langOption ||
+                                (selectedLanguageOption == AppLanguageOption.SYSTEM && resolvedLanguage == langOption)
+                            val chipShape = RoundedCornerShape(if (isNothing) 4.dp else 12.dp)
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(chipShape)
+                                    .background(
+                                        if (isSelected) {
+                                            if (isNothing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            if (isNothing) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                        chipShape
+                                    )
+                                    .clickable {
+                                        hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                        viewModel.setAppLanguage(langOption)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    .testTag("settings_language_${langOption.storageKey.lowercase()}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isSelected) "✓ ${langOption.endonym}" else langOption.endonym,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) {
+                                        if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = strings.languageManualNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+
             // Visual Theme Engine Selection
             NothingCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -151,7 +293,7 @@ fun SettingsScreen(
             ) {
                 Column {
                     Text(
-                        text = if (isNothing) "VISUAL DESIGN ENGINE" else "Design System",
+                        text = if (isNothing) strings.designSystemNothing else strings.designSystemMaterial,
                         style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -190,13 +332,13 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "NOTHING OS (MONOCHROME)",
+                                text = strings.nothingOsTitle,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Stark industrial contrast, Space Mono dot typography, 1px borders, and Signal Red accents.",
+                                text = strings.nothingOsDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -204,7 +346,7 @@ fun SettingsScreen(
                         if (isNothingSelected) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = "Active",
+                                contentDescription = strings.activeDesc,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(start = 6.dp).size(18.dp)
                             )
@@ -250,7 +392,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "MATERIAL YOU (DYNAMIC COLOR)",
+                                    text = strings.materialYouTitle,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -260,7 +402,7 @@ fun SettingsScreen(
                             }
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Extracts dynamic palette from user wallpaper, with animated M3 expressive flowers, scalloped squircles, and soft elevation.",
+                                text = strings.materialYouDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -268,7 +410,7 @@ fun SettingsScreen(
                         if (isMaterialYouSelected) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = "Active",
+                                contentDescription = strings.activeDesc,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(start = 6.dp).size(18.dp)
                             )
@@ -290,15 +432,15 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(
-                            text = if (isNothing) "DARK THEME" else "Dark Theme",
+                            text = if (isNothing) strings.darkThemeNothing else strings.darkThemeMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (isDarkMode) {
-                                if (isNothing) "OLED Pure Black (#0D0D0D)" else "Dark dynamic surface tones"
+                                if (isNothing) strings.darkNothingDesc else strings.darkMaterialDesc
                             } else {
-                                if (isNothing) "Monochrome Light (#F5F5F5)" else "Light dynamic surface tones"
+                                if (isNothing) strings.lightNothingDesc else strings.lightMaterialDesc
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary
@@ -351,19 +493,19 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(
-                            text = if (isNothing) "TACTILE HAPTICS" else "Haptic Feedback",
+                            text = if (isNothing) strings.hapticsNothing else strings.hapticsMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (hapticFeedbackEnabled) {
                                 if (isNothing) {
-                                    "Mechanical clicks on pulsing Signal Red dots and controls"
+                                    strings.hapticsNothingOn
                                 } else {
-                                    "Expressive pulses on roaming shapes and controls"
+                                    strings.hapticsMaterialOn
                                 }
                             } else {
-                                "Vibration responses muted across shapes, dots, and buttons"
+                                strings.hapticsMuted
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary
@@ -459,20 +601,20 @@ fun SettingsScreen(
                                 }
                             }
                             Text(
-                                text = if (isNothing) "MY FEED // PERSONALIZATION" else "My Feed Profile",
+                                text = if (isNothing) strings.myFeedCardNothing else strings.myFeedCardMaterial,
                                 style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
                         Text(
-                            text = if (isNothing) "[WIZARD]" else "Wizard",
+                            text = if (isNothing) strings.wizardNothing else strings.wizardMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clickable {
                                     hapticEngine?.trigger(HapticCue.UI_NAV)
-                                    viewModel.openTutorial(startStep = 5)
+                                    viewModel.openTutorial(startStep = NewsViewModel.RETURNING_USER_START_STEP)
                                 }
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
                                 .testTag("settings_open_personalize_wizard")
@@ -514,14 +656,14 @@ fun SettingsScreen(
                                 .background(SignalRed)
                         )
                         Text(
-                            text = if (isNothing) "BREAKING DISPATCH NOTIFICATIONS" else "Notification Channels",
+                            text = if (isNothing) strings.notifCardNothing else strings.notifCardMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Configure which emergency categories trigger high-priority alerts.",
+                        text = strings.notifCardDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -549,12 +691,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "NATURAL DISASTERS IN OTHER COUNTRIES",
+                                text = strings.notifNaturalTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Earthquakes, tsunamis, volcanic eruptions, and typhoons worldwide.",
+                                text = strings.notifNaturalDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -596,12 +738,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "HUMANITARIAN & CONFLICT CRISIS",
+                                text = strings.notifHumanitarianTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "UN OCHA, UNRWA, and ICRC dispatches from Palestine & Gaza.",
+                                text = strings.notifHumanitarianDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -644,12 +786,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "GLOBAL HEALTH EMERGENCIES",
+                                text = strings.notifHealthTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "WHO pathogen outbreaks and biological emergency bulletins.",
+                                text = strings.notifHealthDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -692,12 +834,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "SCIENCE & CLIMATE",
+                                text = strings.notifScienceTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "NASA telemetry, magnetic storms, and extreme weather bulletins.",
+                                text = strings.notifScienceDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -740,12 +882,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "TRADE & SUPPLY CHAINS",
+                                text = strings.notifEconomyTitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Corridor closures and global energy transit disruptions.",
+                                text = strings.notifEconomyDesc,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -807,7 +949,7 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = if (isNothing) "BACKGROUND ENGINE & PERMISSIONS" else "Background Updates & Sync",
+                            text = if (isNothing) strings.bgEngineNothing else strings.bgEngineMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -863,14 +1005,14 @@ fun SettingsScreen(
                             }
                         }
                         Text(
-                            text = if (isNothing) "3-SOURCE FACT AUDIT PROTOCOL" else "Tri-Source Verification Protocol",
+                            text = if (isNothing) strings.factProtocolNothing else strings.factProtocolMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "1. Tri-Source Mandate: No report is published without independent confirmation across at least three verified institutions (UN OCHA, WHO, ICRC, AP, Reuters, ESA, or BIS).\n\n2. Discrepancy Auditing: When conflicting figures or rumors emerge, claims are flagged with prominent Signal Red callouts detailing the variance and established consensus.\n\n3. Source Registry Transparency: Every article provides direct excerpts, credibility tiers, and publication timestamps.\n\n4. Zero Editorial Adjectives: Automated sentiment and bias stripping guarantees distraction-free, 100% factual reporting.",
+                        text = strings.factProtocolBody,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -891,20 +1033,20 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isNothing) "INTERACTIVE ANIMATED TUTORIAL" else "App Tutorial & Animations",
+                            text = if (isNothing) strings.tutorialCardNothing else strings.tutorialCardMaterial,
                             style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Walk through the 3-source fact-checking protocol, discrepancy alerts, and Nothing OS design language.",
+                            text = strings.tutorialCardDesc,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }
 
                     Text(
-                        text = if (isNothing) "[REPLAY]" else "Play",
+                        text = if (isNothing) strings.replayNothing else strings.playMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp)
@@ -937,7 +1079,9 @@ fun SettingsScreen(
                                     .background(SignalRed)
                             )
                             Text(
-                                text = if (isNothing) "UPDATE LOG & RELEASES" else "Update Log",
+                                text = stringResource(
+                                    if (isNothing) R.string.update_log_title_nothing else R.string.update_log_title_material
+                                ),
                                 style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
@@ -952,7 +1096,7 @@ fun SettingsScreen(
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "LATEST $CURRENT_RELEASE_VERSION",
+                                text = strings.latestBadgeFmt.format(CURRENT_RELEASE_VERSION),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isNothing) SignalRed else MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.Bold,
@@ -993,7 +1137,7 @@ fun SettingsScreen(
                                 ) {
                                     Image(
                                         painter = painterResource(id = R.drawable.marin_update_watch),
-                                        contentDescription = "Marin Kitagawa Update Watch",
+                                        contentDescription = strings.marinUpdateWatchMaterial,
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .padding(top = 2.dp)
@@ -1023,7 +1167,7 @@ fun SettingsScreen(
                                     ) {
                                         Image(
                                             painter = painterResource(id = R.drawable.marin_update_watch),
-                                            contentDescription = "Marin Kitagawa Update Watch",
+                                            contentDescription = strings.marinUpdateWatchMaterial,
                                             modifier = Modifier
                                                 .fillMaxSize()
                                                 .padding(top = 2.dp)
@@ -1041,13 +1185,13 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = if (isNothing) "MARIN // UPDATE WATCH" else "Marin's Update Watch",
+                                    text = if (isNothing) strings.marinUpdateWatchNothing else strings.marinUpdateWatchMaterial,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = stringResource(R.string.marin_update_watch_note),
+                                    text = strings.marinUpdateWatchNote,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -1057,7 +1201,7 @@ fun SettingsScreen(
 
                     // Chronological Release History Entries
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        NEWSTHING_RELEASE_LOG.forEach { release ->
+                        strings.releaseLog.forEach { release ->
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1098,7 +1242,7 @@ fun SettingsScreen(
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
-                                                text = "CURRENT",
+                                                text = strings.currentBadge,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = Color.White,
                                                 fontSize = 9.sp,
@@ -1131,7 +1275,7 @@ fun SettingsScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = if (isNothing) "WHAT WAS OLD // NOTHING NEWS ERA" else "What Was Old (Nothing News Era)",
+                                            text = if (isNothing) strings.whatsOldNothing else strings.whatsOldMaterial,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Bold,
@@ -1172,7 +1316,7 @@ fun SettingsScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = if (isNothing) "WHAT'S NEW // SINCE NOTHING NEWS" else "What Came Out New (NewsThing Evolution)",
+                                            text = if (isNothing) strings.whatsNewNothing else strings.whatsNewMaterial,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold,
@@ -1225,13 +1369,15 @@ fun SettingsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Code,
-                                    contentDescription = "GitHub Repository",
+                                    contentDescription = stringResource(R.string.github_repo_label_material),
                                     tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Column {
                                     Text(
-                                        text = if (isNothing) "OPEN GITHUB REPO // UPDATES" else "Open GitHub Repository",
+                                        text = stringResource(
+                                            if (isNothing) R.string.github_repo_label_nothing else R.string.github_repo_label_material
+                                        ),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                                         fontWeight = FontWeight.Bold
@@ -1246,7 +1392,7 @@ fun SettingsScreen(
 
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                contentDescription = "Open GitHub link",
+                                contentDescription = stringResource(R.string.github_repo_label_material),
                                 tint = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -1273,17 +1419,31 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = if (isNothing) "NEWSTHING // KERNEL $CURRENT_RELEASE_VERSION" else "NewsThing $CURRENT_RELEASE_VERSION",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NewsThingLogoBadge(
+                            size = 36.dp,
+                            testTag = "settings_version_logo"
                         )
-                        Text(
-                            text = "BUILD 2026.11 // 3-SOURCE ENGINE ACTIVE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
+                        Column {
+                            Text(
+                                text = if (isNothing) {
+                                    strings.kernelVersionNothingFmt.format(CURRENT_RELEASE_VERSION)
+                                } else {
+                                    strings.kernelVersionMaterialFmt.format(CURRENT_RELEASE_VERSION)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = strings.buildLine,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                     }
 
                     Box(

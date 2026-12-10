@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">NewsThing</string>
+    <string name="github_repo_url">https://github.com/DemonCodes-tech/Newsthing</string>
+    <string name="github_repo_label_nothing">打开 GITHUB 仓库 // 更新</string>
+    <string name="github_repo_label_material">在 GitHub 上检查更新</string>
+    <string name="github_repo_subtitle">github.com/DemonCodes-tech/Newsthing • 反馈问题与查看版本</string>
+    <string name="update_log_title_nothing">更新日志与版本发布</string>
+    <string name="update_log_title_material">更新日志</string>
+    <string name="marin_update_watch_note">\"天呐，我真的超喜欢这些新更新！因为哪怕我是日本人，现在也能用任何一种语言聊新闻啦——真是太厉害了吧？！✨ 悄悄告诉你……小彩蛋：NewsThing 在开发期间其实有一个超秘密的动漫代号哦，点击最上面的应用标题就能知道我为什么会在这里~\"</string>
+    <string name="contributors_title_nothing">NEWSTHING 贡献者</string>
+    <string name="contributors_title_material">NewsThing 贡献者</string>
+    <string name="contributor_name_giver_role">命名贡献者</string>
+    <string name="contributor_name_giver_handle">u/Fall_Spezialgelagert</string>
+    <string name="contributor_name_giver_platform">Reddit</string>
+    <string name="contributor_name_giver_desc">在 Reddit 上为 NewsThing 取了正式名称。</string>
+    <string name="marin_contributors_thanks">\"谢谢你们啦，宝子们！\"</string>
+    <string name="contributors_beta_testers_heading_nothing">公测体验官</string>
+    <string name="contributors_beta_testers_heading_material">公测体验官</string>
+    <string name="contributor_beta_tester_role">测试员</string>
+    <string name="contributor_beta_tester_desc">测试了早期版本并帮助打磨完善 NewsThing。</string>
+    <string name="contributor_beta_tester_adomio">Adomio</string>
+    <string name="contributor_beta_tester_sharpxii">sharpxii_</string>
+    <string name="nav_my_feed_nothing">我的资讯</string>
+    <string name="nav_my_feed_material">我的资讯</string>
+    <string name="nav_world_nothing">全球要闻</string>
+    <string name="nav_world_material">全球</string>
+    <string name="setup_returning_upgrade_note">欢迎回来！您原有的主题风格、星标媒体、快讯通知和离线收藏均已完整保留。</string>
+    <string name="marin_origin_badge_nothing">机密 // 开发代号：MARIN</string>
+    <string name="marin_origin_badge_material">隐藏档案 • 代号：Marin</string>
+    <string name="marin_origin_title_nothing">我为何成为你的向导 // 起源故事</string>
+    <string name="marin_origin_title_material">我为什么会被选为你的向导</string>
+    <string name="marin_origin_story">\"嘘……你居然真的找到了这个秘密！想知道为什么教程里是由我来带你吗？好吧，真正的原因是：这款应用的作者超喜欢动漫角色！有一天他去看了《更衣人偶坠入爱河》，一下子就迷上了——尤其是我的性格！\n\n所以在他从零开始搭建整个应用的时候，他一直把项目代号叫做 \'Marin\'，直到后来终于定下了正式名字。就算改名叫 NewsThing 之后，他还是把我留在这里为你加油打气哦！\"</string>
+    <string name="marin_origin_codename_note_nothing">档案记录 // 代号 \'MARIN\' -&gt; NEWSTHING</string>
+    <string name="marin_origin_codename_note_material">项目代号：Marin • 正式发布：NewsThing</string>
+    <string name="marin_origin_dismiss_nothing">[收起秘密]</string>
+    <string name="marin_origin_dismiss_material">收到，替你保密！</string>
+</resources>

@@ -5,14 +5,21 @@ import com.example.data.local.ArticleEntity
 import com.example.data.model.DiscrepancyClaim
 import com.example.data.model.NewsArticle
 import com.example.data.model.VerificationSource
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppLanguageOption
+import com.example.localization.AppStrings
+import com.example.localization.CuratedStoryLocalizer
+import com.example.localization.LiveStoryTranslator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import java.util.concurrent.ConcurrentHashMap
 
 class NewsRepository(
     private val articleDao: ArticleDao,
-    private val liveService: com.example.data.remote.LiveNewsFeedService = com.example.data.remote.LiveNewsFeedService()
+    private val liveService: com.example.data.remote.LiveNewsFeedService = com.example.data.remote.LiveNewsFeedService(),
+    private val liveStoryTranslator: LiveStoryTranslator = LiveStoryTranslator()
 ) {
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -21,37 +28,243 @@ class NewsRepository(
     private val _liveArticles = MutableStateFlow<List<NewsArticle>>(emptyList())
     val liveArticles: Flow<List<NewsArticle>> = _liveArticles.asStateFlow()
 
-    private val _lastSyncTimeString = MutableStateFlow("JUST NOW")
+    private val _lastSyncTimeString = MutableStateFlow(AppStrings.of(AppLanguageOption.ENGLISH).repoJustNow)
     val lastSyncTimeString: Flow<String> = _lastSyncTimeString.asStateFlow()
 
-    val savedArticles: Flow<List<NewsArticle>> = articleDao.getAllSaved().map { entities ->
-        entities.map { it.toDomainModel() }
+    private val _languageFlow = MutableStateFlow(AppLanguageOption.ENGLISH)
+    private var currentLanguage: AppLanguageOption = AppLanguageOption.ENGLISH
+    private var hasSyncedLiveOnce: Boolean = false
+    private val baselineArticles: List<NewsArticle> by lazy { getCuratedWireArticles() }
+    private val curatedIds: Set<String> by lazy { baselineArticles.map { it.id }.toSet() }
+    private var sourceLiveArticles: List<NewsArticle> = emptyList()
+    private val translatedLiveCache = ConcurrentHashMap<String, NewsArticle>()
+
+    val savedArticles: Flow<List<NewsArticle>> = combine(
+        articleDao.getAllSaved(),
+        _languageFlow
+    ) { entities, lang ->
+        val resolved = AppLanguageManager.resolveEffective(lang)
+        val curatedById = CuratedStoryLocalizer.localize(baselineArticles, resolved).associateBy { it.id }
+        val rawLiveById = sourceLiveArticles.associateBy { it.id }
+        entities.map { entity ->
+            val domain = entity.toDomainModel()
+            val curated = curatedById[domain.id]
+            val cachedLive = translatedLiveCache["${resolved.storageKey}:${domain.id}"]
+            val canonicalEnglishLive = rawLiveById[domain.id]
+            when {
+                curated != null -> curated.copy(
+                    isSaved = true,
+                    readingProgress = domain.readingProgress,
+                    lastUpdatedString = domain.lastUpdatedString ?: curated.lastUpdatedString
+                )
+                resolved != AppLanguageOption.ENGLISH && cachedLive != null -> cachedLive.copy(
+                    isSaved = true,
+                    readingProgress = domain.readingProgress,
+                    lastUpdatedString = domain.lastUpdatedString ?: cachedLive.lastUpdatedString
+                )
+                resolved == AppLanguageOption.ENGLISH && canonicalEnglishLive != null -> canonicalEnglishLive.copy(
+                    isSaved = true,
+                    readingProgress = domain.readingProgress,
+                    lastUpdatedString = domain.lastUpdatedString ?: canonicalEnglishLive.lastUpdatedString
+                )
+                else -> domain
+            }
+        }
     }
 
     val savedArticleIds: Flow<List<String>> = articleDao.getAllSavedIds()
 
     init {
-        _liveArticles.value = getCuratedWireArticles()
+        _liveArticles.value = CuratedStoryLocalizer.localize(baselineArticles, currentLanguage)
+    }
+
+    fun setLanguage(language: AppLanguageOption) {
+        val resolved = AppLanguageManager.resolveEffective(language)
+        if (resolved == currentLanguage && _liveArticles.value.isNotEmpty()) return
+        currentLanguage = resolved
+        _languageFlow.value = resolved
+        val strings = AppStrings.of(resolved)
+
+        val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, resolved)
+        val livePart = if (sourceLiveArticles.isNotEmpty()) {
+            sourceLiveArticles.map { raw ->
+                translatedLiveCache["${resolved.storageKey}:${raw.id}"] ?: raw
+            }
+        } else {
+            emptyList()
+        }
+        _liveArticles.value = livePart + localizedBaseline
+        _lastSyncTimeString.value = if (hasSyncedLiveOnce) {
+            strings.repoSyncLiveStatus
+        } else {
+            strings.repoJustNow
+        }
+    }
+
+    suspend fun translateLiveArticlesForCurrentLanguage() {
+        val resolved = currentLanguage
+        if (sourceLiveArticles.isEmpty()) return
+
+        val translatedLive = if (resolved == AppLanguageOption.ENGLISH) {
+            sourceLiveArticles
+        } else {
+            sourceLiveArticles.map { raw ->
+                val cacheKey = "${resolved.storageKey}:${raw.id}"
+                translatedLiveCache[cacheKey] ?: liveStoryTranslator.translateArticle(raw, resolved).also { translated ->
+                    translatedLiveCache[cacheKey] = translated
+                }
+            }
+        }
+        val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, resolved)
+        _liveArticles.value = translatedLive + localizedBaseline
+        translatedLive.forEach { syncSavedArticleIfPresent(it) }
     }
 
     suspend fun refresh(): List<NewsArticle> {
         _isRefreshing.value = true
-        val baseline = getCuratedWireArticles()
+        val activeLang = currentLanguage
+        val strings = AppStrings.of(activeLang)
+        val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, activeLang)
+        val previousRawById = sourceLiveArticles.associateBy { it.id }
+
         try {
             val liveFromOutlets = liveService.fetchRealNewsOutlets()
             if (liveFromOutlets.isNotEmpty()) {
-                _liveArticles.value = liveFromOutlets + baseline
-                _lastSyncTimeString.value = "SYNCED LIVE // GLOBAL OUTLETS AUDITED"
+                hasSyncedLiveOnce = true
+                val mergedRawLive = liveFromOutlets.map { incoming ->
+                    val existing = previousRawById[incoming.id]
+                    if (existing != null && existing.isFullArticleLoaded && existing.content.length > incoming.content.length) {
+                        incoming.copy(
+                            content = existing.content,
+                            summary = if (existing.summary.length > incoming.summary.length) existing.summary else incoming.summary,
+                            keyFacts = if (existing.keyFacts.isNotEmpty()) existing.keyFacts else incoming.keyFacts,
+                            verifiedSources = if (existing.verifiedSources.isNotEmpty()) existing.verifiedSources else incoming.verifiedSources,
+                            imageUrl = existing.imageUrl ?: incoming.imageUrl,
+                            readTimeMinutes = existing.readTimeMinutes,
+                            isFullArticleLoaded = true,
+                            lastUpdatedString = strings.updatedViaSync
+                        )
+                    } else {
+                        incoming
+                    }
+                }
+                sourceLiveArticles = mergedRawLive
+
+                val translatedLive = if (activeLang == AppLanguageOption.ENGLISH) {
+                    mergedRawLive
+                } else {
+                    liveStoryTranslator.translateArticles(mergedRawLive, activeLang).onEach { translated ->
+                        translatedLiveCache["${activeLang.storageKey}:${translated.id}"] = translated
+                    }
+                }
+                translatedLive.forEach { syncSavedArticleIfPresent(it) }
+
+                _liveArticles.value = translatedLive + localizedBaseline
+                _lastSyncTimeString.value = strings.repoSyncLiveStatus
             } else {
-                _liveArticles.value = baseline
-                _lastSyncTimeString.value = "SYNCED // BASELINE WIRE VERIFIED"
+                _liveArticles.value = localizedBaseline
+                _lastSyncTimeString.value = strings.repoSyncBaselineStatus
             }
-        } catch (e: Exception) {
-            _liveArticles.value = baseline
-            _lastSyncTimeString.value = "OFFLINE CACHE // WIRE VERIFIED"
+        } catch (_: Exception) {
+            _liveArticles.value = localizedBaseline
+            _lastSyncTimeString.value = strings.repoSyncOfflineStatus
         }
         _isRefreshing.value = false
         return _liveArticles.value
+    }
+
+    suspend fun refreshSingleStory(article: NewsArticle): NewsArticle {
+        val activeLang = currentLanguage
+        val strings = AppStrings.of(activeLang)
+        val existingSaved = articleDao.getSavedById(article.id)?.toDomainModel()
+        val liveMatch = _liveArticles.value.find { it.id == article.id }
+        val base = when {
+            existingSaved != null && existingSaved.content.length >= article.content.length && !curatedIds.contains(article.id) ->
+                article.copy(
+                    readingProgress = maxOf(article.readingProgress, existingSaved.readingProgress),
+                    isSaved = true
+                )
+            liveMatch != null && liveMatch.content.length > article.content.length ->
+                liveMatch.copy(
+                    isSaved = article.isSaved || existingSaved != null,
+                    readingProgress = maxOf(article.readingProgress, existingSaved?.readingProgress ?: 0f)
+                )
+            else -> article
+        }
+
+        val updated = if (!base.sourceUrl.isNullOrBlank()) {
+            val rawMatch = sourceLiveArticles.find { it.id == base.id } ?: base
+            val fetchedRaw = liveService.fetchFullArticleDetails(rawMatch, AppLanguageOption.ENGLISH)
+            if (fetchedRaw.isFullArticleLoaded) {
+                sourceLiveArticles = if (sourceLiveArticles.any { it.id == fetchedRaw.id }) {
+                    sourceLiveArticles.map { if (it.id == fetchedRaw.id) fetchedRaw else it }
+                } else {
+                    listOf(fetchedRaw) + sourceLiveArticles
+                }
+            }
+            val translated = if (activeLang == AppLanguageOption.ENGLISH) {
+                fetchedRaw
+            } else {
+                liveStoryTranslator.translateArticle(fetchedRaw, activeLang).also {
+                    translatedLiveCache["${activeLang.storageKey}:${it.id}"] = it
+                }
+            }
+            translated.copy(
+                isSaved = base.isSaved || existingSaved != null,
+                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f)
+            )
+        } else {
+            val localized = if (curatedIds.contains(base.id)) {
+                CuratedStoryLocalizer.localize(listOf(base), activeLang).first()
+            } else if (activeLang != AppLanguageOption.ENGLISH) {
+                liveStoryTranslator.translateArticle(base, activeLang).also {
+                    translatedLiveCache["${activeLang.storageKey}:${it.id}"] = it
+                }
+            } else {
+                base
+            }
+            localized.copy(
+                isFullArticleLoaded = true,
+                lastUpdatedString = strings.updatedJustNow,
+                isSaved = base.isSaved || existingSaved != null,
+                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f)
+            )
+        }
+
+        _liveArticles.value = _liveArticles.value.map { item ->
+            if (item.id == updated.id) updated else item
+        }
+
+        if (existingSaved != null) {
+            updateSavedArticlePreservingProgress(updated)
+        }
+
+        return updated
+    }
+
+    private suspend fun syncSavedArticleIfPresent(article: NewsArticle) {
+        if (articleDao.getSavedById(article.id) != null) {
+            updateSavedArticlePreservingProgress(article)
+        }
+    }
+
+    suspend fun updateSavedArticlePreservingProgress(article: NewsArticle) {
+        val entity = ArticleEntity.fromDomainModel(article)
+        articleDao.updateArticleContent(
+            id = entity.id,
+            title = entity.title,
+            summary = entity.summary,
+            content = entity.content,
+            timestampString = entity.timestampString,
+            keyFactsJoined = entity.keyFactsJoined,
+            verifiedSourcesSerialized = entity.verifiedSourcesSerialized,
+            imageCaption = entity.imageCaption,
+            imageUrl = entity.imageUrl,
+            readTimeMinutes = entity.readTimeMinutes,
+            sourceUrl = entity.sourceUrl,
+            isFullArticleLoaded = entity.isFullArticleLoaded,
+            lastUpdatedString = entity.lastUpdatedString
+        )
     }
 
     suspend fun toggleSaveArticle(article: NewsArticle, isCurrentlySaved: Boolean) {
@@ -79,11 +292,37 @@ class NewsRepository(
     }
 
     suspend fun findSavedArticleById(id: String): NewsArticle? {
-        return articleDao.getSavedById(id)?.toDomainModel()
+        val saved = articleDao.getSavedById(id)?.toDomainModel() ?: return null
+        if (curatedIds.contains(saved.id)) {
+            val canonical = baselineArticles.find { it.id == saved.id } ?: saved
+            return CuratedStoryLocalizer.localize(listOf(canonical), currentLanguage).first()
+                .copy(isSaved = true, readingProgress = saved.readingProgress, lastUpdatedString = saved.lastUpdatedString)
+        }
+        if (currentLanguage != AppLanguageOption.ENGLISH) {
+            translatedLiveCache["${currentLanguage.storageKey}:${saved.id}"]?.let { cached ->
+                return cached.copy(
+                    isSaved = true,
+                    readingProgress = saved.readingProgress,
+                    lastUpdatedString = saved.lastUpdatedString ?: cached.lastUpdatedString
+                )
+            }
+        } else {
+            sourceLiveArticles.find { it.id == saved.id }?.let { raw ->
+                return raw.copy(
+                    isSaved = true,
+                    readingProgress = saved.readingProgress,
+                    lastUpdatedString = saved.lastUpdatedString ?: raw.lastUpdatedString
+                )
+            }
+        }
+        return saved
     }
 
-    private fun getCuratedWireArticles(): List<NewsArticle> {
-        return listOf(
+    private fun getCuratedWireArticles(): List<NewsArticle> = getBaselineArticles()
+
+    companion object {
+        fun getBaselineArticles(): List<NewsArticle> {
+            return listOf(
             // --- PALESTINE & GAZA (Prominent Factual Verification Desk) ---
             NewsArticle(
                 id = "wire-pg-001",
@@ -924,6 +1163,7 @@ class NewsRepository(
                 politicalLeaning = "Non-Partisan",
                 topicTags = listOf("GAMING_MEDIA", "CULTURE_SPACE", "TECH_SCIENCE")
             )
-        )
+        ).map { it.copy(isFullArticleLoaded = true) }
+        }
     }
 }

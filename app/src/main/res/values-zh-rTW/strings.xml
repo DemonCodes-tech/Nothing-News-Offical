@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">NewsThing</string>
+    <string name="github_repo_url">https://github.com/DemonCodes-tech/Newsthing</string>
+    <string name="github_repo_label_nothing">開啟 GITHUB 儲存庫 // 更新</string>
+    <string name="github_repo_label_material">在 GitHub 上檢查更新</string>
+    <string name="github_repo_subtitle">github.com/DemonCodes-tech/Newsthing • 回報問題與查看版本</string>
+    <string name="update_log_title_nothing">更新日誌與版本發佈</string>
+    <string name="update_log_title_material">更新日誌</string>
+    <string name="marin_update_watch_note">\"天啊，我真的超喜歡這些新更新！因為就算我是日本人，現在也能用任何一種語言聊新聞囉——真的超神對吧？！✨ 悄悄跟你說……小知識：NewsThing 在開發期間其實有個超機密的動漫代號喔，試著點擊最上面的應用程式標題就知道我為什麼會在這裡~\"</string>
+    <string name="contributors_title_nothing">NEWSTHING 貢獻者</string>
+    <string name="contributors_title_material">NewsThing 貢獻者</string>
+    <string name="contributor_name_giver_role">命名貢獻者</string>
+    <string name="contributor_name_giver_handle">u/Fall_Spezialgelagert</string>
+    <string name="contributor_name_giver_platform">Reddit</string>
+    <string name="contributor_name_giver_desc">在 Reddit 上為 NewsThing 命名為正式名稱。</string>
+    <string name="marin_contributors_thanks">\"謝謝你們啦，夥伴們！\"</string>
+    <string name="contributors_beta_testers_heading_nothing">測試人員</string>
+    <string name="contributors_beta_testers_heading_material">搶先測試團隊</string>
+    <string name="contributor_beta_tester_role">搶先測試員</string>
+    <string name="contributor_beta_tester_desc">參與早期版本測試並協助打磨 NewsThing。</string>
+    <string name="contributor_beta_tester_adomio">Adomio</string>
+    <string name="contributor_beta_tester_sharpxii">sharpxii_</string>
+    <string name="nav_my_feed_nothing">我的動態</string>
+    <string name="nav_my_feed_material">我的動態</string>
+    <string name="nav_world_nothing">全球要聞</string>
+    <string name="nav_world_material">全球</string>
+    <string name="setup_returning_upgrade_note">歡迎回來！您原有的外觀風格、精選媒體、快訊通知與已儲存新聞皆已完整保留。</string>
+    <string name="marin_origin_badge_nothing">機密 // 開發代號：MARIN</string>
+    <string name="marin_origin_badge_material">隱藏彩蛋 • 代號：Marin</string>
+    <string name="marin_origin_title_nothing">我為何成為你的嚮導 // 起源故事</string>
+    <string name="marin_origin_title_material">為什麼會選我當你的嚮導</string>
+    <string name="marin_origin_story">\"噓……你居然真的找到這個秘密了！想知道為什麼教學裡是由我來帶你嗎？好吧，其實真正的原因是：這款 App 的作者超級喜歡動漫角色！有天他去看了《戀上換裝娃娃》，結果超喜歡這部作品——尤其是我的個性！\n\n所以他在從頭打造這款 App 的時候，就一直把專案代號取為 \'Marin\'，直到後來才終於找到正式名稱。即使最後改名叫 NewsThing，他還是把我留在這裡為你加油打氣喔！\"</string>
+    <string name="marin_origin_codename_note_nothing">檔案紀錄 // 代號 \'MARIN\' -&gt; NEWSTHING</string>
+    <string name="marin_origin_codename_note_material">專案代號：Marin • 正式發佈：NewsThing</string>
+    <string name="marin_origin_dismiss_nothing">[關閉秘密]</string>
+    <string name="marin_origin_dismiss_material">知道囉，幫你保密！</string>
+</resources>

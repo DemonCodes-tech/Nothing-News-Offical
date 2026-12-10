@@ -40,7 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,6 +55,10 @@ import com.example.data.local.AppDatabase
 import com.example.data.model.FeedTab
 import com.example.data.notifications.NewsNotificationHelper
 import com.example.data.repository.NewsRepository
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
+import com.example.localization.LocalSelectedAppLanguageOption
 import com.example.ui.components.AmbientTouchBus
 import com.example.ui.components.BottomPillNavBar
 import com.example.ui.components.DotFieldBackground
@@ -104,14 +111,29 @@ class MainActivity : ComponentActivity() {
             val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
             val appFontScale by viewModel.appFontScale.collectAsStateWithLifecycle()
             val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsStateWithLifecycle()
+            val selectedLanguageOption by viewModel.appLanguagePreference.collectAsStateWithLifecycle()
+            val resolvedLanguage by viewModel.resolvedLanguage.collectAsStateWithLifecycle()
+            val baseContext = LocalContext.current
+            val localizedContext = remember(baseContext, resolvedLanguage) {
+                AppLanguageManager.createLocalizedContext(baseContext, resolvedLanguage)
+            }
+            val layoutDirection = if (resolvedLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-            NothingNewsTheme(
-                designStyle = designStyle,
-                darkTheme = isDarkMode,
-                appFontScale = appFontScale,
-                hapticFeedbackEnabled = hapticFeedbackEnabled
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedContext.resources.configuration,
+                LocalLayoutDirection provides layoutDirection,
+                LocalAppLanguage provides resolvedLanguage,
+                LocalSelectedAppLanguageOption provides selectedLanguageOption
             ) {
-                NewsThingApp(viewModel = viewModel)
+                NothingNewsTheme(
+                    designStyle = designStyle,
+                    darkTheme = isDarkMode,
+                    appFontScale = appFontScale,
+                    hapticFeedbackEnabled = hapticFeedbackEnabled
+                ) {
+                    NewsThingApp(viewModel = viewModel)
+                }
             }
         }
     }
@@ -146,6 +168,9 @@ fun NewsThingApp(viewModel: NewsViewModel) {
     val userFeedProfile by viewModel.userFeedProfile.collectAsStateWithLifecycle()
     val backgroundSyncPreferences by viewModel.backgroundSyncPreferences.collectAsStateWithLifecycle()
     val isUpgradingOldUser by viewModel.isUpgradingOldUser.collectAsStateWithLifecycle()
+    val appLanguagePreference by viewModel.appLanguagePreference.collectAsStateWithLifecycle()
+    val resolvedLanguage by viewModel.resolvedLanguage.collectAsStateWithLifecycle()
+    val strings = AppStrings.of(resolvedLanguage)
 
     val isNothing = designStyle == DesignStyle.NOTHING_OS
     val context = LocalContext.current
@@ -256,8 +281,8 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                                         hapticEngine?.trigger(HapticCue.UI_NAV)
                                         viewModel.navigateTo(AppScreen.FEED)
                                     },
-                                    icon = { Icon(Icons.Outlined.Feed, contentDescription = "Feed") },
-                                    label = { Text("Feed", style = MaterialTheme.typography.labelSmall) },
+                                    icon = { Icon(Icons.Outlined.Feed, contentDescription = strings.navFeed) },
+                                    label = { Text(strings.navFeed, style = MaterialTheme.typography.labelSmall) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
@@ -270,8 +295,8 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                                         hapticEngine?.trigger(HapticCue.UI_NAV)
                                         viewModel.navigateTo(AppScreen.SAVED)
                                     },
-                                    icon = { Icon(Icons.Outlined.Bookmarks, contentDescription = "Saved") },
-                                    label = { Text("Saved (${savedArticles.size})", style = MaterialTheme.typography.labelSmall) },
+                                    icon = { Icon(Icons.Outlined.Bookmarks, contentDescription = strings.navSaved) },
+                                    label = { Text(strings.navSavedCountFmt.format(savedArticles.size), style = MaterialTheme.typography.labelSmall) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
@@ -284,8 +309,8 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                                         hapticEngine?.trigger(HapticCue.UI_NAV)
                                         viewModel.navigateTo(AppScreen.SETTINGS)
                                     },
-                                    icon = { Icon(Icons.Outlined.Settings, contentDescription = "Settings") },
-                                    label = { Text("Settings", style = MaterialTheme.typography.labelSmall) },
+                                    icon = { Icon(Icons.Outlined.Settings, contentDescription = strings.navSettings) },
+                                    label = { Text(strings.navSettings, style = MaterialTheme.typography.labelSmall) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                                         selectedTextColor = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
@@ -352,6 +377,8 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                                 visible = showTutorial,
                                 currentStep = tutorialStep,
                                 currentDesignStyle = designStyle,
+                                selectedLanguageOption = appLanguagePreference,
+                                resolvedLanguage = resolvedLanguage,
                                 appFontScale = appFontScale,
                                 notificationPreferences = notificationPreferences,
                                 favoriteBroadcasters = favoriteBroadcasters,
@@ -360,6 +387,7 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                                 isUpgradingOldUser = isUpgradingOldUser,
                                 hasNotificationPermission = hasNotificationPermission,
                                 isBatteryExempted = isBatteryExempted,
+                                onSelectLanguage = { viewModel.setAppLanguage(it) },
                                 onRequestNotificationPermission = requestNotificationAccess,
                                 onRequestBatteryExemption = requestBatteryExemption,
                                 onSendTestNotification = { viewModel.sendTestNotification() },

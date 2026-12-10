@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DiscrepancyClaim
@@ -29,6 +28,8 @@ import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.NothingRedTintDark
 import com.example.ui.theme.NothingRedTintLight
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun DiscrepancyCallout(
@@ -39,6 +40,7 @@ fun DiscrepancyCallout(
     val deviceProfile = LocalDeviceProfile.current
     val isDark = LocalIsDarkTheme.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
 
     val shape = RoundedCornerShape(deviceProfile.cardRadius)
     val cardBackground = if (isNothing) {
@@ -74,7 +76,7 @@ fun DiscrepancyCallout(
                 )
                 Spacer(modifier = Modifier.size(6.dp))
                 Text(
-                    text = if (isNothing) "[FLAGGED DISCREPANCY // FACT CHECK]" else "Flagged Claim Discrepancy",
+                    text = if (isNothing) strings.discrepancyNothing else strings.discrepancyMaterial,
                     style = MaterialTheme.typography.labelMedium,
                     color = SignalRed,
                     maxLines = 1
@@ -101,7 +103,7 @@ fun DiscrepancyCallout(
                     .padding(10.dp)
             ) {
                 Text(
-                    text = if (isNothing) "VARIANCE AUDIT:" else "Cross-Source Variance:",
+                    text = if (isNothing) strings.varianceNothing else strings.varianceMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isNothing) SignalRed else MaterialTheme.colorScheme.error
                 )
@@ -115,7 +117,7 @@ fun DiscrepancyCallout(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = if (isNothing) "ESTABLISHED CONSENSUS FACT:" else "Verified Consensus Fact:",
+                    text = if (isNothing) strings.consensusNothing else strings.consensusMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

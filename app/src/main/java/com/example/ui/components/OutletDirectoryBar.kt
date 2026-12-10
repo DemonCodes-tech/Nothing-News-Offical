@@ -67,6 +67,8 @@ import com.example.ui.theme.LocalDesignStyle
 import com.example.ui.theme.LocalDeviceProfile
 import com.example.ui.theme.LocalHapticEngine
 import com.example.ui.theme.SignalRed
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @Composable
 fun OutletDirectoryBar(
@@ -78,6 +80,7 @@ fun OutletDirectoryBar(
     val designStyle = LocalDesignStyle.current
     val hapticEngine = LocalHapticEngine.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
     var showFullDirectory by remember { mutableStateOf(false) }
 
     val featuredOutlets = remember(favoriteBroadcasters) {
@@ -144,7 +147,7 @@ fun OutletDirectoryBar(
                         .background(SignalRed)
                 )
                 Text(
-                    text = if (isNothing) "GLOBAL OUTLETS // 100+" else "Global Broadcasters",
+                    text = if (isNothing) strings.globalOutletsNothing else strings.globalOutletsMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 1,
@@ -155,7 +158,7 @@ fun OutletDirectoryBar(
             Spacer(modifier = Modifier.width(6.dp))
 
             Text(
-                text = if (isNothing) "[A-Z DIRECTORY]" else "View A-Z",
+                text = if (isNothing) strings.viewAzNothing else strings.viewAzMaterial,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -299,6 +302,7 @@ fun FullBroadcasterDirectoryDialog(
     val designStyle = LocalDesignStyle.current
     val hapticEngine = LocalHapticEngine.current
     val isNothing = designStyle == DesignStyle.NOTHING_OS
+    val strings = AppStrings.of(LocalAppLanguage.current)
     var searchQuery by remember { mutableStateOf("") }
     var selectedRegion by remember { mutableStateOf("ALL OUTLETS") }
     val focusManager = LocalFocusManager.current
@@ -364,14 +368,14 @@ fun FullBroadcasterDirectoryDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isNothing) "A-Z BROADCASTER DIRECTORY" else "Global News Networks",
+                            text = if (isNothing) strings.azDirNothing else strings.azDirMaterial,
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${BroadcasterRegistry.allBroadcasters.size} VERIFIED GLOBAL CHANNELS",
+                            text = strings.verifiedChannelsFmt.format(BroadcasterRegistry.allBroadcasters.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = SignalRed,
                             maxLines = 1,
@@ -382,7 +386,7 @@ fun FullBroadcasterDirectoryDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "Close",
+                            contentDescription = strings.closeDesc,
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -396,7 +400,7 @@ fun FullBroadcasterDirectoryDialog(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = if (isNothing) "SEARCH CNN, BBC, SKY..." else "Search news channels...",
+                            text = if (isNothing) strings.searchChannelsNothing else strings.searchChannelsMaterial,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -405,7 +409,7 @@ fun FullBroadcasterDirectoryDialog(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Search,
-                            contentDescription = "Search",
+                            contentDescription = strings.searchFeedsDesc,
                             tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -418,7 +422,7 @@ fun FullBroadcasterDirectoryDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Clear search",
+                                    contentDescription = strings.clearSearchDesc,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -467,7 +471,7 @@ fun FullBroadcasterDirectoryDialog(
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = region,
+                                text = strings.regionLabel(region),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isSelected) {
                                     MaterialTheme.colorScheme.onPrimary
@@ -511,18 +515,18 @@ fun FullBroadcasterDirectoryDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (isNothing) "COMBINED GLOBAL WIRE" else "All Broadcasters Combined",
+                                    text = if (isNothing) strings.combinedGlobalNothing else strings.combinedGlobalMaterial,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Ingest dispatches from all 100+ global channels",
+                                    text = strings.combinedGlobalDesc,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
                             }
                             if (selectedOutlet == null) {
-                                Text(text = "ACTIVE", style = MaterialTheme.typography.labelSmall, color = SignalRed)
+                                Text(text = if (isNothing) strings.activeTag else strings.selectedTag, style = MaterialTheme.typography.labelSmall, color = SignalRed)
                             }
                         }
                     }
@@ -571,8 +575,10 @@ fun FullBroadcasterDirectoryDialog(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
+                                    val regionStr = strings.regionLabel(broadcaster.region)
+                                    val langStr = strings.languageName(broadcaster.language)
                                     Text(
-                                        text = "${broadcaster.country} • ${broadcaster.region} • ${broadcaster.language}",
+                                        text = "${broadcaster.country} • $regionStr • $langStr",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
@@ -580,7 +586,7 @@ fun FullBroadcasterDirectoryDialog(
                             }
 
                             if (isSelected) {
-                                Text(text = "SELECTED", style = MaterialTheme.typography.labelSmall, color = SignalRed)
+                                Text(text = if (isNothing) strings.activeTag else strings.selectedTag, style = MaterialTheme.typography.labelSmall, color = SignalRed)
                             }
                         }
                     }

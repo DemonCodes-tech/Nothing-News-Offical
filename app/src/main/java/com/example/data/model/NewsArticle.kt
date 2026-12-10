@@ -41,5 +41,8 @@ data class NewsArticle(
     val politicalLeaning: String = "Non-Partisan",
     val partyTags: List<String> = emptyList(),
     val topicTags: List<String> = emptyList(),
-    val matchBadges: List<String> = emptyList()
+    val matchBadges: List<String> = emptyList(),
+    val sourceUrl: String? = null,
+    val isFullArticleLoaded: Boolean = false,
+    val lastUpdatedString: String? = null
 )

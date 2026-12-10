@@ -73,12 +73,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -88,6 +90,12 @@ import com.example.data.model.BroadcasterRegistry
 import com.example.data.model.PersonalizationCatalog
 import com.example.data.model.UserFeedProfile
 import com.example.data.notifications.NewsNotificationHelper
+import com.example.localization.AppLanguageManager
+import com.example.localization.AppLanguageOption
+import com.example.localization.AppStrings
+import com.example.localization.AppText
+import com.example.localization.LocalAppLanguage
+import com.example.localization.LocalSelectedAppLanguageOption
 import com.example.ui.theme.DesignStyle
 import com.example.ui.theme.HapticCue
 import com.example.ui.theme.LocalDesignStyle
@@ -99,6 +107,7 @@ import com.example.ui.theme.NothingGreenTintDark
 import com.example.ui.theme.NothingGreenTintLight
 import com.example.ui.theme.SignalRed
 import com.example.ui.viewmodel.NotificationPreferences
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -106,6 +115,8 @@ fun TutorialDialog(
     visible: Boolean,
     currentStep: Int,
     currentDesignStyle: DesignStyle,
+    selectedLanguageOption: AppLanguageOption = LocalSelectedAppLanguageOption.current,
+    resolvedLanguage: AppLanguageOption = LocalAppLanguage.current,
     appFontScale: Float = 1.0f,
     notificationPreferences: NotificationPreferences,
     favoriteBroadcasters: Set<String> = emptySet(),
@@ -114,6 +125,7 @@ fun TutorialDialog(
     isUpgradingOldUser: Boolean = false,
     hasNotificationPermission: Boolean = true,
     isBatteryExempted: Boolean = false,
+    onSelectLanguage: (AppLanguageOption) -> Unit = {},
     onRequestNotificationPermission: () -> Unit = {},
     onRequestBatteryExemption: () -> Unit = {},
     onSendTestNotification: () -> Unit = {},
@@ -143,10 +155,11 @@ fun TutorialDialog(
     val isDark = LocalIsDarkTheme.current
     val hapticEngine = LocalHapticEngine.current
     val ambientTouchBus = LocalAmbientTouchBus.current
+    val strings = AppStrings.of(resolvedLanguage)
 
     LaunchedEffect(currentStep) {
         if (
-            (currentStep == 2 || currentStep == 7) &&
+            (currentStep == 3 || currentStep == 8) &&
             !hasNotificationPermission &&
             NewsNotificationHelper.requiresRuntimePermission() &&
             !NewsNotificationHelper.hasPromptedPermissionOnce(context)
@@ -211,6 +224,11 @@ fun TutorialDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            NewsThingLogoBadge(
+                                size = 32.dp,
+                                modifier = Modifier.padding(end = 8.dp),
+                                testTag = "tutorial_header_logo"
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -238,7 +256,11 @@ fun TutorialDialog(
                                         }
                                     }
                                     Text(
-                                        text = if (isNothing) "SETUP // STEP ${currentStep + 1} OF 9" else "NewsThing Setup • Step ${currentStep + 1} of 9",
+                                        text = if (isNothing) {
+                                            strings.setupStepNothingFmt.format(currentStep + 1, 10)
+                                        } else {
+                                            strings.setupStepMaterialFmt.format(currentStep + 1, 10)
+                                        },
                                         style = if (isNothing) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleSmall,
                                         color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold,
@@ -247,8 +269,8 @@ fun TutorialDialog(
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
-                                // 9-Step Progress Indicator (Black-to-Red Dots in Nothing OS, Squiggle in Material You)
-                                val tutorialStepFraction = ((currentStep + 1).toFloat() / 9f).coerceIn(0f, 1f)
+                                // 10-Step Progress Indicator (Black-to-Red Dots in Nothing OS, Squiggle in Material You)
+                                val tutorialStepFraction = ((currentStep + 1).toFloat() / 10f).coerceIn(0f, 1f)
                                 val animatedTutorialFraction by animateFloatAsState(
                                     targetValue = tutorialStepFraction,
                                     animationSpec = tween(durationMillis = 240),
@@ -258,10 +280,10 @@ fun TutorialDialog(
                                     SegmentedProgressBar(
                                         progress = tutorialStepFraction,
                                         showLabel = false,
-                                        totalSegments = 9,
+                                        totalSegments = 10,
                                         dotSize = 7.dp,
                                         modifier = Modifier
-                                            .widthIn(max = 172.dp)
+                                            .widthIn(max = 188.dp)
                                             .testTag("setup_dots_progress")
                                     )
                                 } else {
@@ -277,7 +299,7 @@ fun TutorialDialog(
                                         wavelength = 18.dp,
                                         strokeWidth = 2.6.dp,
                                         dotRadius = 3.8.dp,
-                                        accessibilityLabel = "Setup step ${currentStep + 1} of 9"
+                                        accessibilityLabel = strings.setupStepMaterialFmt.format(currentStep + 1, 10)
                                     )
                                 }
                             }
@@ -297,7 +319,7 @@ fun TutorialDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (isNothing) "[SKIP]" else "Skip",
+                                    text = if (isNothing) strings.skipNothing else strings.skipMaterial,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.secondary,
                                     fontWeight = FontWeight.SemiBold
@@ -327,13 +349,11 @@ fun TutorialDialog(
                             )
                         ) {
                             Text(
-                                text = if (isNothing) "UPGRADE SYNC // OLD SETTINGS & SAVED WIRES PRESERVED" else "Welcome back! All your old settings & saved articles are preserved.",
+                                text = if (isNothing) strings.upgradeSyncNothing else stringResource(R.string.setup_returning_upgrade_note),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 9.5.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -347,8 +367,6 @@ fun TutorialDialog(
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        val contentAreaHeight = maxHeight
-
                         AnimatedContent(
                             targetState = currentStep,
                             transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
@@ -360,7 +378,7 @@ fun TutorialDialog(
                             }
 
                             if (isWideLayout) {
-                                // Wide / Tablet / Landscape: Full-Height Side-by-Side
+                                // Wide / Tablet / Landscape: Side-by-Side with Full-Fit Unclipped Dialogue Card
                                 Row(
                                     modifier = Modifier.fillMaxSize(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -374,118 +392,28 @@ fun TutorialDialog(
                                     ) {
                                         HugeMarinGuide(
                                             step = step,
-                                            isNothing = isNothing
+                                            isNothing = isNothing,
+                                            strings = strings
                                         )
                                     }
 
                                     Column(
                                         modifier = Modifier
                                             .weight(0.60f)
-                                            .fillMaxHeight(),
+                                            .fillMaxHeight()
+                                            .verticalScroll(controlsScrollState),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         MarinDialogueBubble(
                                             step = step,
                                             isNothing = isNothing,
-                                            maxBubbleHeight = (contentAreaHeight * 0.45f).coerceAtLeast(130.dp)
+                                            strings = strings
                                         )
 
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .verticalScroll(controlsScrollState)
-                                        ) {
-                                            StepContentSelector(
-                                                step = step,
-                                                currentDesignStyle = currentDesignStyle,
-                                                appFontScale = appFontScale,
-                                                notificationPreferences = notificationPreferences,
-                                                favoriteBroadcasters = favoriteBroadcasters,
-                                                userFeedProfile = userFeedProfile,
-                                                backgroundSyncPreferences = backgroundSyncPreferences,
-                                                hasNotificationPermission = hasNotificationPermission,
-                                                isBatteryExempted = isBatteryExempted,
-                                                onRequestNotificationPermission = onRequestNotificationPermission,
-                                                onRequestBatteryExemption = onRequestBatteryExemption,
-                                                onSendTestNotification = onSendTestNotification,
-                                                onToggleFavoriteBroadcaster = onToggleFavoriteBroadcaster,
-                                                onSelectDesignStyle = onSelectDesignStyle,
-                                                onAppFontScaleChange = onAppFontScaleChange,
-                                                onResetAppFontScale = onResetAppFontScale,
-                                                onToggleNotification = onToggleNotification,
-                                                onSelectCountry = onSelectCountry,
-                                                onSelectAlignmentMode = onSelectAlignmentMode,
-                                                onToggleParty = onToggleParty,
-                                                onSelectSpectrum = onSelectSpectrum,
-                                                onToggleAllSides = onToggleAllSides,
-                                                onToggleTopic = onToggleTopic,
-                                                onSelectAllTopics = onSelectAllTopics,
-                                                onClearTopics = onClearTopics,
-                                                onToggleWorkManagerSync = onToggleWorkManagerSync,
-                                                onToggleLiveSyncService = onToggleLiveSyncService,
-                                                isNothing = isNothing
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                // Compact Portrait Phone: Larger Marin + Bubble Stage while keeping bottom controls compact
-                                val isCompactBottomStep = step == 0 || step == 3 || step == 4 || step == 8
-                                val upperStageMax = if (isCompactBottomStep) {
-                                    (contentAreaHeight * 0.54f).coerceIn(185.dp, 340.dp)
-                                } else {
-                                    (contentAreaHeight * 0.42f).coerceIn(155.dp, 245.dp)
-                                }
-                                val marinMinWidth = if (isCompactBottomStep) 116.dp else 104.dp
-                                val marinMaxWidth = if (isCompactBottomStep) 148.dp else 132.dp
-
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 148.dp, max = upperStageMax),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .widthIn(min = marinMinWidth, max = marinMaxWidth)
-                                                .height(upperStageMax),
-                                            contentAlignment = Alignment.BottomCenter
-                                        ) {
-                                            HugeMarinGuide(
-                                                step = step,
-                                                isNothing = isNothing
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .heightIn(max = upperStageMax),
-                                            contentAlignment = Alignment.CenterStart
-                                        ) {
-                                            MarinDialogueBubble(
-                                                step = step,
-                                                isNothing = isNothing,
-                                                maxBubbleHeight = upperStageMax
-                                            )
-                                        }
-                                    }
-
-                                    // Full-Width Scrollable Interactive Controls
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth()
-                                            .verticalScroll(controlsScrollState)
-                                    ) {
                                         StepContentSelector(
                                             step = step,
+                                            selectedLanguageOption = selectedLanguageOption,
+                                            resolvedLanguage = resolvedLanguage,
                                             currentDesignStyle = currentDesignStyle,
                                             appFontScale = appFontScale,
                                             notificationPreferences = notificationPreferences,
@@ -494,6 +422,7 @@ fun TutorialDialog(
                                             backgroundSyncPreferences = backgroundSyncPreferences,
                                             hasNotificationPermission = hasNotificationPermission,
                                             isBatteryExempted = isBatteryExempted,
+                                            onSelectLanguage = onSelectLanguage,
                                             onRequestNotificationPermission = onRequestNotificationPermission,
                                             onRequestBatteryExemption = onRequestBatteryExemption,
                                             onSendTestNotification = onSendTestNotification,
@@ -512,9 +441,108 @@ fun TutorialDialog(
                                             onClearTopics = onClearTopics,
                                             onToggleWorkManagerSync = onToggleWorkManagerSync,
                                             onToggleLiveSyncService = onToggleLiveSyncService,
-                                            isNothing = isNothing
+                                            isNothing = isNothing,
+                                            strings = strings
                                         )
                                     }
+                                }
+                            } else {
+                                // Compact Portrait Phone: Full-Fit Marin Dialogue Bubble with ZERO internal card scrolling
+                                val marinMinWidth = if (step == 0 || step == 1 || step == 4 || step == 5 || step == 9) 112.dp else 102.dp
+                                val marinMaxWidth = if (step == 0 || step == 1 || step == 4 || step == 5 || step == 9) 142.dp else 130.dp
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(controlsScrollState),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (step == 0) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(164.dp),
+                                            contentAlignment = Alignment.BottomCenter
+                                        ) {
+                                            HugeMarinGuide(
+                                                step = step,
+                                                isNothing = isNothing,
+                                                strings = strings
+                                            )
+                                        }
+
+                                        MarinDialogueBubble(
+                                            step = step,
+                                            isNothing = isNothing,
+                                            strings = strings,
+                                            showLeftPointer = false
+                                        )
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .widthIn(min = marinMinWidth, max = marinMaxWidth)
+                                                    .height(210.dp),
+                                                contentAlignment = Alignment.BottomCenter
+                                            ) {
+                                                HugeMarinGuide(
+                                                    step = step,
+                                                    isNothing = isNothing,
+                                                    strings = strings
+                                                )
+                                            }
+
+                                            Box(
+                                                modifier = Modifier.weight(1f),
+                                                contentAlignment = Alignment.CenterStart
+                                            ) {
+                                                MarinDialogueBubble(
+                                                    step = step,
+                                                    isNothing = isNothing,
+                                                    strings = strings
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    StepContentSelector(
+                                        step = step,
+                                        selectedLanguageOption = selectedLanguageOption,
+                                        resolvedLanguage = resolvedLanguage,
+                                        currentDesignStyle = currentDesignStyle,
+                                        appFontScale = appFontScale,
+                                        notificationPreferences = notificationPreferences,
+                                        favoriteBroadcasters = favoriteBroadcasters,
+                                        userFeedProfile = userFeedProfile,
+                                        backgroundSyncPreferences = backgroundSyncPreferences,
+                                        hasNotificationPermission = hasNotificationPermission,
+                                        isBatteryExempted = isBatteryExempted,
+                                        onSelectLanguage = onSelectLanguage,
+                                        onRequestNotificationPermission = onRequestNotificationPermission,
+                                        onRequestBatteryExemption = onRequestBatteryExemption,
+                                        onSendTestNotification = onSendTestNotification,
+                                        onToggleFavoriteBroadcaster = onToggleFavoriteBroadcaster,
+                                        onSelectDesignStyle = onSelectDesignStyle,
+                                        onAppFontScaleChange = onAppFontScaleChange,
+                                        onResetAppFontScale = onResetAppFontScale,
+                                        onToggleNotification = onToggleNotification,
+                                        onSelectCountry = onSelectCountry,
+                                        onSelectAlignmentMode = onSelectAlignmentMode,
+                                        onToggleParty = onToggleParty,
+                                        onSelectSpectrum = onSelectSpectrum,
+                                        onToggleAllSides = onToggleAllSides,
+                                        onToggleTopic = onToggleTopic,
+                                        onSelectAllTopics = onSelectAllTopics,
+                                        onClearTopics = onClearTopics,
+                                        onToggleWorkManagerSync = onToggleWorkManagerSync,
+                                        onToggleLiveSyncService = onToggleLiveSyncService,
+                                        isNothing = isNothing,
+                                        strings = strings
+                                    )
                                 }
                             }
                         }
@@ -541,7 +569,7 @@ fun TutorialDialog(
                                 shape = RoundedCornerShape(if (isNothing) 2.dp else 20.dp)
                             ) {
                                 Text(
-                                    text = if (isNothing) "<- BACK" else "Back",
+                                    text = if (isNothing) strings.backCapsNothing else strings.backMaterial,
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 2,
                                     textAlign = TextAlign.Center,
@@ -566,19 +594,12 @@ fun TutorialDialog(
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
+                            val nextLabel = (if (isNothing) strings.nextButtonsNothing else strings.nextButtonsMaterial)
+                                .getOrElse(currentStep) {
+                                    if (isNothing) strings.nextButtonsNothing.last() else strings.nextButtonsMaterial.last()
+                                }
                             Text(
-                                text = when (currentStep) {
-                                    0 -> if (isNothing) "NEXT: CHANNELS ->" else "Next: Broadcasters ->"
-                                    1 -> if (isNothing) "NEXT: ALERTS ->" else "Next: Alert Topics ->"
-                                    2 -> if (isNothing) "NEXT: PRIVACY ->" else "Next: Zero Privacy ->"
-                                    3 -> if (isNothing) "NEXT: FACT AUDIT ->" else "Next: Fact Audit ->"
-                                    4 -> if (isNothing) "NEXT: MY FEED ->" else "Next: My Feed ->"
-                                    5 -> if (isNothing) "NEXT: CATEGORIES ->" else "Next: News Categories ->"
-                                    6 -> if (isNothing) "NEXT: BACKGROUND ->" else "Next: Background ->"
-                                    7 -> if (isNothing) "REVIEW SUMMARY ->" else "Review & Launch ->"
-                                    8 -> if (isNothing) "INITIALIZE // LAUNCH" else "Launch Live Feed"
-                                    else -> "Continue"
-                                },
+                                text = nextLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 2,
                                 textAlign = TextAlign.Center,
@@ -602,17 +623,19 @@ fun TutorialDialog(
 @Composable
 private fun HugeMarinGuide(
     step: Int,
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     val drawableRes = when (step) {
-        0 -> R.drawable.marin_step1 // Full body standing waving in denim jacket
-        1 -> R.drawable.marin_step3 // Full body school uniform wink & peace sign
-        2 -> R.drawable.marin_step2 // Overshoulder sweater Marin asking for notifications
-        3 -> R.drawable.marin_privacy // Marin Zero-Data Privacy Shield cutout
-        4 -> R.drawable.marin_step4 // Dark knit sweater laughing (3-Source Audit)
-        5 -> R.drawable.marin_personalize // School uniform Marin explaining My Feed Crown & Planet World
-        6 -> R.drawable.marin_racing_categories // Racing Queen Marin hyping fast cars, tech, sports, AI & categories
-        7 -> R.drawable.marin_background_sync // Knit-sweater pointing Marin explaining Background Sync
+        0 -> R.drawable.marin_language_card // Marin holding up the language card
+        1 -> R.drawable.marin_step1 // Full body standing waving in denim jacket
+        2 -> R.drawable.marin_step3 // Full body school uniform wink & peace sign
+        3 -> R.drawable.marin_step2 // Overshoulder sweater Marin asking for notifications
+        4 -> R.drawable.marin_privacy // Marin Zero-Data Privacy Shield cutout
+        5 -> R.drawable.marin_step4 // Dark knit sweater laughing (3-Source Audit)
+        6 -> R.drawable.marin_personalize // School uniform Marin explaining My Feed Crown & Planet World
+        7 -> R.drawable.marin_racing_categories // Racing Queen Marin hyping fast cars, tech, sports, AI & categories
+        8 -> R.drawable.marin_background_sync // Knit-sweater pointing Marin explaining Background Sync
         else -> R.drawable.marin_step5 // Radiant close-up smile
     }
 
@@ -623,7 +646,7 @@ private fun HugeMarinGuide(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
-        // Unconstrained large transparent character illustration
+        // Unconstrained large character illustration
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -633,7 +656,7 @@ private fun HugeMarinGuide(
             ExpressiveMarinStageBackdrop(step = step)
             Image(
                 painter = painterResource(id = drawableRes),
-                contentDescription = "Marin Kitagawa Guide",
+                contentDescription = if (isNothing) strings.marinGuideNothing else strings.marinGuideMaterial,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("marin_guide_image_step_$step"),
@@ -665,7 +688,7 @@ private fun HugeMarinGuide(
                         .background(if (isNothing) SignalRed else MaterialTheme.colorScheme.primary)
                 )
                 Text(
-                    text = if (isNothing) "MARIN" else "Marin",
+                    text = if (isNothing) strings.marinNameNothing else strings.marinNameMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
@@ -673,7 +696,7 @@ private fun HugeMarinGuide(
                 )
             }
             Text(
-                text = "${step + 1}/9",
+                text = "${step + 1}/10",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 9.sp
@@ -683,26 +706,17 @@ private fun HugeMarinGuide(
 }
 
 // -------------------------------------------------------------------------
-// DIALOGUE BUBBLE WITH SPEECH POINTER POINTING TO MARIN
+// DIALOGUE BUBBLE WITH SPEECH POINTER POINTING TO MARIN (ZERO SCROLL / FULL FIT)
 // -------------------------------------------------------------------------
 
 @Composable
 private fun MarinDialogueBubble(
     step: Int,
     isNothing: Boolean,
-    maxBubbleHeight: Dp
+    strings: AppText,
+    showLeftPointer: Boolean = true
 ) {
-    val dialogue = when (step) {
-        0 -> "Hey, hey! You gotta pick how your news looks! Nothing OS is giving totally stark OLED monochrome with Space Mono dot fonts—it's got this super cool, edgy minimalist vibe! But Material You is just so kawaii with its organic shapes and dynamic Google colors—it's like picking the perfect makeup palette for a new cosplay! Go on, tap either card below to preview the transformation live! You gotta see which one matches your vibe best!"
-        1 -> "Oh, and it’s not just about the looks—the content is totally stacked, too! We index over 100 verified international channels, from CNN and BBC to Al Jazeera, DW, Reuters, and NHK—it’s like having a world tour right on your screen! And here's the best part: just tap any channel to star it, and boom—your pinned favorites stay right at the front of your feed carousel! Seriously, it’s total VIP treatment for all your top faves!"
-        2 -> "And hey, you'll never miss what actually matters globally! You can totally toggle alerts for overseas natural disasters—like earthquakes and tsunamis—which is super important! Plus, you can get updates on the Gaza and Palestine humanitarian crisis wires... oh, the poor babies, I wish I could help them! It totally breaks my heart! You can also get WHO health alerts! It's like having a super useful safety net right on your phone so you're always in the know. Maji, we gotta stay safe and informed!"
-        3 -> "Real talk for a sec—privacy here is 100% legit! Like, literally zero accounts, zero tracking cookies, zero analytics, and zero creepy servers harvesting your reading habits! Everything from your pinned channels and saved wires to your feed settings stays totally local right on your own device. Super clean, zero drama!"
-        4 -> "And ugh, speaking of staying informed, you know what’s the absolute worst? Contradictory headlines can be so totally confusing! It’s like, which one are you even supposed to believe?! That’s exactly why NewsThing mandates at least 3 independent global sources for every single wire—it's like having a whole squad of reliable besties double-checking the facts for you! And get this: if the casualty figures or claims disagree, they highlight the variance in this super intense, bold Signal Red! It's like a giant flashing alarm so you can spot the drama instantly! Maji reassuring, right?!"
-        5 -> "Ooh, oh my gosh, check this out! You literally get your very own VIP feed right under this cute little crown icon at the bottom! You just pick the country you live in, choose whatever political parties you want—or like, a whole broad spectrum, or even Non-Partisan mode if that's your vibe—and then pick all your fave topics! And get this, you can leave All-Sides Mode totally on so you still get contrasting viewpoints, which is super cool! Next up, let's pick your favorite news categories!"
-        6 -> "Vroooom! Check out the racing queen drip! Okay, okay, now comes the absolute BEST part—picking whatever news genres you're totally obsessed with! Are you into fast cars, Formula 1, and electric supercars like me?! Or maybe you want cutting-edge AI breakthroughs, robotics, and sick gaming drops?! We've even got high-stakes world sports, climate science, space exploration, and global finance! Just tap whatever categories you wanna see in your My Feed, or hit Select All if you're a certified hype beast who wants everything! Let's get this engine revved up! Ready, set, GOOO!"
-        7 -> "Okay, okay, listen up! So, like, NewsThing can totally keep grabbing all those verified news wires and breaking alerts even when you're not, like, staring at the app! It literally works in the background, too! You just gotta tap 'Allow' down there to give it the battery exemption and notifications—super easy! And get this, you can totally toggle the WorkManager auto-sync or that live background sync service notification whenever you feel like it! Zero creepiness, like, 100% on-device control. So cool!"
-        else -> "And okay, everything is totally configured and locked in! But get this—the solo developer who made this actually wanted me to tell you: 'This was coded by literally just ONE guy, and I promise I'll totally update the app, so just tell me what's wrong and I'll fix it!' Seriously?! Just one guy?! Maji respect for the solo grind! You know how much crazy dedication it takes to build something all by yourself?! I totally gotta support a passionate creator like that! And don't worry, I'll be right there in the update log keeping an eye on things to make sure everything is totally okay—you can count on me! Oh, and make sure you guys totally check for updates on the GitHub repo so you don't miss out on any new stuff! Anyway, just tap Initialize to launch your live feed! Let's goooo!"
-    }
+    val dialogue = strings.tutorialDialogues.getOrElse(step) { strings.tutorialDialogues.last() }
 
     val bubbleBg = if (isNothing) {
         MaterialTheme.colorScheme.surfaceContainerHigh
@@ -710,34 +724,37 @@ private fun MarinDialogueBubble(
         MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f)
     }
     val bubbleBorder = if (isNothing) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
-    val dialogueScrollState = rememberScrollState()
-    LaunchedEffect(step) {
-        dialogueScrollState.scrollTo(0)
-    }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = maxBubbleHeight),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
-        // Speech Bubble Triangular Pointer pointing LEFT directly toward Marin
-        Canvas(
-            modifier = Modifier
-                .width(10.dp)
-                .height(26.dp)
-                .padding(top = 10.dp)
-        ) {
-            val path = Path().apply {
-                moveTo(size.width, 0f)
-                lineTo(0f, size.height / 2f) // Pointing left towards Marin's face/chest!
-                lineTo(size.width, size.height)
-                close()
+        if (showLeftPointer) {
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // Speech Bubble Triangular Pointer pointing directly toward Marin
+            Canvas(
+                modifier = Modifier
+                    .width(10.dp)
+                    .height(26.dp)
+                    .padding(top = 10.dp)
+            ) {
+                val path = Path().apply {
+                    if (isRtl) {
+                        moveTo(0f, 0f)
+                        lineTo(size.width, size.height / 2f)
+                        lineTo(0f, size.height)
+                    } else {
+                        moveTo(size.width, 0f)
+                        lineTo(0f, size.height / 2f)
+                        lineTo(size.width, size.height)
+                    }
+                    close()
+                }
+                drawPath(path = path, color = bubbleBg)
             }
-            drawPath(path = path, color = bubbleBg)
         }
 
-        // Dialogue Bubble Body
+        // Dialogue Bubble Body — Expands naturally to fit 100% of text with zero scrolling
         Surface(
             modifier = Modifier
                 .weight(1f)
@@ -750,8 +767,7 @@ private fun MarinDialogueBubble(
                 .testTag("marin_dialogue_bubble"),
             color = bubbleBg
         ) {
-            Column(modifier = Modifier.padding(9.dp)) {
-                // Nameplate Header (always visible)
+            Column(modifier = Modifier.padding(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -766,7 +782,7 @@ private fun MarinDialogueBubble(
                             fontSize = 10.sp
                         )
                         Text(
-                            text = if (isNothing) "MARIN KITAGAWA // GUIDE" else "Marin Kitagawa • Guide",
+                            text = if (isNothing) strings.marinGuideNothing else strings.marinGuideMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -786,35 +802,16 @@ private fun MarinDialogueBubble(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
-                // The Explanatory Speech (scrolls smoothly if taller than maxBubbleHeight)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(dialogueScrollState)
-                ) {
-                    Text(
-                        text = dialogue,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.5.sp,
-                        modifier = Modifier.testTag("marin_dialogue_text_step_$step")
-                    )
-                }
-
-                if (dialogueScrollState.canScrollForward) {
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = if (isNothing) "SCROLL ↓" else "Scroll for more ↓",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = dialogue,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.testTag("marin_dialogue_text_step_$step")
+                )
             }
         }
     }
@@ -827,6 +824,8 @@ private fun MarinDialogueBubble(
 @Composable
 private fun StepContentSelector(
     step: Int,
+    selectedLanguageOption: AppLanguageOption,
+    resolvedLanguage: AppLanguageOption,
     currentDesignStyle: DesignStyle,
     appFontScale: Float,
     notificationPreferences: NotificationPreferences,
@@ -835,6 +834,7 @@ private fun StepContentSelector(
     backgroundSyncPreferences: BackgroundSyncPreferences,
     hasNotificationPermission: Boolean,
     isBatteryExempted: Boolean,
+    onSelectLanguage: (AppLanguageOption) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onRequestBatteryExemption: () -> Unit,
     onSendTestNotification: () -> Unit,
@@ -853,32 +853,46 @@ private fun StepContentSelector(
     onClearTopics: () -> Unit,
     onToggleWorkManagerSync: () -> Unit,
     onToggleLiveSyncService: () -> Unit,
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     when (step) {
-        0 -> StepSelectOperatingSystem(
+        0 -> StepLanguageSelection(
+            selectedLanguageOption = selectedLanguageOption,
+            resolvedLanguage = resolvedLanguage,
+            onSelectLanguage = onSelectLanguage,
+            isNothing = isNothing,
+            strings = strings
+        )
+        1 -> StepSelectOperatingSystem(
             currentDesignStyle = currentDesignStyle,
             appFontScale = appFontScale,
             onSelectDesignStyle = onSelectDesignStyle,
             onAppFontScaleChange = onAppFontScaleChange,
-            onResetAppFontScale = onResetAppFontScale
+            onResetAppFontScale = onResetAppFontScale,
+            strings = strings
         )
-        1 -> StepSelectBroadcasters(
+        2 -> StepSelectBroadcasters(
             favoriteBroadcasters = favoriteBroadcasters,
             onToggleFavoriteBroadcaster = onToggleFavoriteBroadcaster,
-            isNothing = isNothing
+            isNothing = isNothing,
+            strings = strings
         )
-        2 -> StepNotificationPreferences(
+        3 -> StepNotificationPreferences(
             notificationPreferences = notificationPreferences,
             hasNotificationPermission = hasNotificationPermission,
             onRequestNotificationPermission = onRequestNotificationPermission,
             onSendTestNotification = onSendTestNotification,
             onToggleNotification = onToggleNotification,
-            isNothing = isNothing
+            isNothing = isNothing,
+            strings = strings
         )
-        3 -> StepZeroDataPrivacy(isNothing = isNothing)
-        4 -> StepTriSourceVerification()
-        5 -> FeedPersonalizationEditor(
+        4 -> StepZeroDataPrivacy(
+            isNothing = isNothing,
+            strings = strings
+        )
+        5 -> StepTriSourceVerification(strings = strings)
+        6 -> FeedPersonalizationEditor(
             profile = userFeedProfile,
             isNothing = isNothing,
             compact = true,
@@ -890,14 +904,14 @@ private fun StepContentSelector(
             onToggleAllSides = onToggleAllSides,
             onToggleTopic = onToggleTopic
         )
-        6 -> StepChooseNewsCategories(
+        7 -> StepChooseNewsCategories(
             profile = userFeedProfile,
             isNothing = isNothing,
             onToggleTopic = onToggleTopic,
             onSelectAllTopics = onSelectAllTopics,
             onClearTopics = onClearTopics
         )
-        7 -> BackgroundSyncControlPanel(
+        8 -> BackgroundSyncControlPanel(
             syncPrefs = backgroundSyncPreferences,
             hasNotificationPermission = hasNotificationPermission,
             isBatteryExempted = isBatteryExempted,
@@ -908,20 +922,223 @@ private fun StepContentSelector(
             onRequestNotificationPermission = onRequestNotificationPermission,
             onRequestBatteryExemption = onRequestBatteryExemption
         )
-        8 -> StepSetupSummary(
+        9 -> StepSetupSummary(
+            selectedLanguageOption = selectedLanguageOption,
+            resolvedLanguage = resolvedLanguage,
             currentDesignStyle = currentDesignStyle,
             appFontScale = appFontScale,
             notificationPreferences = notificationPreferences,
             favoriteCount = favoriteBroadcasters.size,
             userFeedProfile = userFeedProfile,
             backgroundSyncPreferences = backgroundSyncPreferences,
-            isNothing = isNothing
+            isNothing = isNothing,
+            strings = strings
         )
     }
 }
 
 // -------------------------------------------------------------------------
-// STEP 0: OS CHOOSER CARDS + ACCESSIBILITY TEXT SIZE
+// STEP 0: INTERACTIVE MARIN LANGUAGE CARD (DEVICE AUTO + 6 LANGUAGES / 7 VARIANTS)
+// -------------------------------------------------------------------------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StepLanguageSelection(
+    selectedLanguageOption: AppLanguageOption,
+    resolvedLanguage: AppLanguageOption,
+    onSelectLanguage: (AppLanguageOption) -> Unit,
+    isNothing: Boolean,
+    strings: AppText
+) {
+    val hapticEngine = LocalHapticEngine.current
+    val systemResolved = remember(Locale.getDefault().toLanguageTag()) {
+        AppLanguageManager.resolveFromLocale(Locale.getDefault())
+    }
+    val cardShape = RoundedCornerShape(if (isNothing) 4.dp else 16.dp)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("setup_language_card"),
+        shape = cardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(
+            1.5.dp,
+            if (isNothing) SignalRed.copy(alpha = 0.78f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isNothing) strings.chooseLanguageNothing else strings.chooseLanguageMaterial,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SignalRed,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(if (isNothing) 2.dp else 999.dp))
+                        .background(if (isNothing) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = AppLanguageManager.localizedTagLabel(resolvedLanguage),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isNothing) SignalRed else MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                }
+            }
+
+            // Auto Match Device Default Row (>= 48dp touch target)
+            val isAuto = selectedLanguageOption == AppLanguageOption.SYSTEM
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(if (isNothing) 4.dp else 12.dp))
+                    .clickable {
+                        hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                        onSelectLanguage(AppLanguageOption.SYSTEM)
+                    }
+                    .testTag("setup_language_auto"),
+                shape = RoundedCornerShape(if (isNothing) 4.dp else 12.dp),
+                color = if (isAuto) {
+                    if (isNothing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                border = androidx.compose.foundation.BorderStroke(
+                    if (isAuto) 1.5.dp else 1.dp,
+                    if (isAuto) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                        Text(
+                            text = if (isNothing) strings.languageAutoTitleNothing else strings.languageAutoTitleMaterial,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isAuto) {
+                                if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings.languageAutoDescFmt.format(AppLanguageManager.localizedTagLabel(systemResolved)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isAuto) {
+                                if (isNothing) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            } else {
+                                MaterialTheme.colorScheme.secondary
+                            },
+                            fontSize = 10.sp
+                        )
+                    }
+                    if (isAuto) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(SignalRed)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = strings.activeCheckCaps,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // All 7 Explicit Language Variant Chips (>= 48dp min height)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                AppLanguageOption.selectableLanguages.forEach { langOption ->
+                    val selected = selectedLanguageOption == langOption ||
+                        (selectedLanguageOption == AppLanguageOption.SYSTEM && resolvedLanguage == langOption)
+                    val chipShape = RoundedCornerShape(if (isNothing) 3.dp else 12.dp)
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(chipShape)
+                            .background(
+                                if (selected) {
+                                    if (isNothing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                }
+                            )
+                            .border(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) {
+                                    if (selectedLanguageOption == langOption) SignalRed else MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                                shape = chipShape
+                            )
+                            .clickable {
+                                hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                onSelectLanguage(langOption)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag("setup_language_${langOption.storageKey.lowercase()}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = if (selected) "✓ ${langOption.endonym}" else langOption.endonym,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) {
+                                if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = strings.languageManualNote,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 10.sp,
+                lineHeight = 14.sp
+            )
+        }
+    }
+}
+
+// -------------------------------------------------------------------------
+// STEP 1: OS CHOOSER CARDS + ACCESSIBILITY TEXT SIZE
 // -------------------------------------------------------------------------
 
 @Composable
@@ -930,7 +1147,8 @@ private fun StepSelectOperatingSystem(
     appFontScale: Float,
     onSelectDesignStyle: (DesignStyle) -> Unit,
     onAppFontScaleChange: (Float) -> Unit,
-    onResetAppFontScale: () -> Unit
+    onResetAppFontScale: () -> Unit,
+    strings: AppText
 ) {
     val isNothingActive = currentDesignStyle == DesignStyle.NOTHING_OS
     val isMaterialYouActive = currentDesignStyle == DesignStyle.MATERIAL_YOU
@@ -941,7 +1159,7 @@ private fun StepSelectOperatingSystem(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "CHOOSE INTERFACE ENGINE",
+            text = strings.chooseEngineHeader,
             style = MaterialTheme.typography.labelSmall,
             color = SignalRed,
             fontWeight = FontWeight.Bold,
@@ -982,7 +1200,7 @@ private fun StepSelectOperatingSystem(
                                 .background(SignalRed)
                         )
                         Text(
-                            text = "NOTHING OS",
+                            text = strings.nothingOsTitle,
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
@@ -997,7 +1215,7 @@ private fun StepSelectOperatingSystem(
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (isNothingActive) "ACTIVE ✓" else "SELECT",
+                            text = if (isNothingActive) strings.activeCheckCaps else strings.selectCaps,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isNothingActive) Color.Black else Color(0xFFAAAAAA),
                             fontSize = 9.sp
@@ -1007,7 +1225,7 @@ private fun StepSelectOperatingSystem(
 
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "OLED black contrast, Space Mono dot typography, mechanical toggles, and Signal Red accents.",
+                    text = strings.nothingCardTutorialDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFAAAAAA),
                     fontSize = 10.sp
@@ -1049,7 +1267,7 @@ private fun StepSelectOperatingSystem(
                                 .background(Color(0xFF6750A4))
                         )
                         Text(
-                            text = "MATERIAL YOU",
+                            text = strings.materialYouTitle,
                             style = MaterialTheme.typography.labelMedium,
                             color = Color(0xFF1D1B20),
                             fontWeight = FontWeight.Bold,
@@ -1067,7 +1285,7 @@ private fun StepSelectOperatingSystem(
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (isMaterialYouActive) "ACTIVE ✓" else "SELECT",
+                            text = if (isMaterialYouActive) strings.activeCheckCaps else strings.selectCaps,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isMaterialYouActive) Color.White else Color(0xFF49454F),
                             fontSize = 9.sp
@@ -1077,7 +1295,7 @@ private fun StepSelectOperatingSystem(
 
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Google dynamic color palette, animated M3 expressive flowers & scalloped squircles, and spring motion.",
+                    text = strings.materialCardTutorialDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF49454F),
                     fontSize = 10.sp
@@ -1085,7 +1303,7 @@ private fun StepSelectOperatingSystem(
             }
         }
 
-        // Accessibility Text Size Slider directly inside Step 0
+        // Accessibility Text Size Slider directly inside Step 1
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1111,7 +1329,7 @@ private fun StepSelectOperatingSystem(
 }
 
 // -------------------------------------------------------------------------
-// STEP 1: PIN FAVORITE BROADCASTERS
+// STEP 2: PIN FAVORITE BROADCASTERS
 // -------------------------------------------------------------------------
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1119,7 +1337,8 @@ private fun StepSelectOperatingSystem(
 private fun StepSelectBroadcasters(
     favoriteBroadcasters: Set<String>,
     onToggleFavoriteBroadcaster: (String) -> Unit,
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     val topOutlets = listOf(
         "cnn_int", "bbc_news", "sky_news", "al_jazeera_en", "france_24",
@@ -1140,14 +1359,14 @@ private fun StepSelectBroadcasters(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "GLOBAL BROADCASTERS",
+                text = strings.globalBroadcastersHeader,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp
             )
             Text(
-                text = "${favoriteBroadcasters.size} PINNED",
+                text = strings.pinnedCountFmt.format(favoriteBroadcasters.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = SignalRed,
                 fontWeight = FontWeight.Bold,
@@ -1211,7 +1430,7 @@ private fun StepSelectBroadcasters(
 
                     Icon(
                         imageVector = if (isPinned) Icons.Outlined.Star else Icons.Outlined.StarOutline,
-                        contentDescription = "Pin Favorite",
+                        contentDescription = strings.pinnedBadge,
                         tint = if (isPinned) SignalRed else MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(12.dp)
                     )
@@ -1222,7 +1441,7 @@ private fun StepSelectBroadcasters(
 }
 
 // -------------------------------------------------------------------------
-// STEP 2: CONFIGURE NOTIFICATIONS
+// STEP 3: CONFIGURE NOTIFICATIONS
 // -------------------------------------------------------------------------
 
 @Composable
@@ -1232,14 +1451,15 @@ private fun StepNotificationPreferences(
     onRequestNotificationPermission: () -> Unit,
     onSendTestNotification: () -> Unit,
     onToggleNotification: (String) -> Unit,
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
-            text = "BREAKING DISPATCH CHANNELS",
+            text = strings.breakingChannelsHeader,
             style = MaterialTheme.typography.labelSmall,
             color = SignalRed,
             fontWeight = FontWeight.Bold,
@@ -1254,8 +1474,8 @@ private fun StepNotificationPreferences(
         )
 
         NotificationRowItem(
-            title = "NATURAL DISASTERS ABROAD",
-            description = "Earthquakes, tsunamis, volcanic eruptions, cyclones.",
+            title = strings.notifNaturalTitle,
+            description = strings.notifNaturalDesc,
             icon = Icons.Outlined.Tsunami,
             checked = notificationPreferences.naturalDisasters,
             onCheckedChange = { onToggleNotification("natural_disasters") },
@@ -1264,8 +1484,8 @@ private fun StepNotificationPreferences(
         )
 
         NotificationRowItem(
-            title = "HUMANITARIAN CRISES",
-            description = "UN OCHA, UNRWA, Palestine & Gaza conflict dispatches.",
+            title = strings.notifHumanitarianTitle,
+            description = strings.notifHumanitarianDesc,
             icon = Icons.Outlined.Security,
             checked = notificationPreferences.humanitarianCrisis,
             onCheckedChange = { onToggleNotification("humanitarian_crisis") },
@@ -1274,8 +1494,8 @@ private fun StepNotificationPreferences(
         )
 
         NotificationRowItem(
-            title = "HEALTH EMERGENCIES",
-            description = "WHO pathogen bulletins and quarantine levels.",
+            title = strings.notifHealthTitle,
+            description = strings.notifHealthDesc,
             icon = Icons.Outlined.HealthAndSafety,
             checked = notificationPreferences.healthPandemic,
             onCheckedChange = { onToggleNotification("health_pandemic") },
@@ -1284,8 +1504,8 @@ private fun StepNotificationPreferences(
         )
 
         NotificationRowItem(
-            title = "SCIENCE & CLIMATE",
-            description = "NASA telemetry, magnetic storms, extreme weather.",
+            title = strings.notifScienceTitle,
+            description = strings.notifScienceDesc,
             icon = Icons.Outlined.Science,
             checked = notificationPreferences.scienceClimate,
             onCheckedChange = { onToggleNotification("science_climate") },
@@ -1294,8 +1514,8 @@ private fun StepNotificationPreferences(
         )
 
         NotificationRowItem(
-            title = "TRADE & SUPPLY CHAINS",
-            description = "Corridor closures and energy transit disruptions.",
+            title = strings.notifEconomyTitle,
+            description = strings.notifEconomyDesc,
             icon = Icons.Outlined.ElectricBolt,
             checked = notificationPreferences.economyEnergy,
             onCheckedChange = { onToggleNotification("economy_energy") },
@@ -1390,19 +1610,20 @@ private fun NotificationRowItem(
 }
 
 // -------------------------------------------------------------------------
-// STEP 3: ZERO-DATA PRIVACY PLEDGE
+// STEP 4: ZERO-DATA PRIVACY PLEDGE
 // -------------------------------------------------------------------------
 
 @Composable
 private fun StepZeroDataPrivacy(
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = if (isNothing) "LOCAL STORAGE // ZERO TELEMETRY" else "Privacy Guarantee",
+            text = if (isNothing) strings.privacyStepHeaderNothing else strings.privacyStepHeaderMaterial,
             style = MaterialTheme.typography.labelSmall,
             color = SignalRed,
             fontWeight = FontWeight.Bold,
@@ -1415,7 +1636,7 @@ private fun StepZeroDataPrivacy(
         )
 
         Text(
-            text = "• Zero Account Required: Open the wire immediately—never login or hand over an email.\n\n• 100% On-Device Room & Prefs: Saved articles, country selection, and broadcaster stars stay strictly inside your phone.",
+            text = strings.privacyStepBullets,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 10.sp,
@@ -1425,11 +1646,11 @@ private fun StepZeroDataPrivacy(
 }
 
 // -------------------------------------------------------------------------
-// STEP 4: 3-SOURCE AUDITING
+// STEP 5: 3-SOURCE AUDITING
 // -------------------------------------------------------------------------
 
 @Composable
-private fun StepTriSourceVerification() {
+private fun StepTriSourceVerification(strings: AppText) {
     val isNothing = LocalDesignStyle.current == DesignStyle.NOTHING_OS
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1450,11 +1671,11 @@ private fun StepTriSourceVerification() {
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             contentAlignment = Alignment.Center
         ) {
-            AnimatedTriSourceGraphic()
+            AnimatedTriSourceGraphic(consensusLabel = strings.triSourceConsensus)
         }
 
         Text(
-            text = "3-SOURCE FACT AUDITING",
+            text = strings.triSourceHeader,
             style = MaterialTheme.typography.labelSmall,
             color = SignalRed,
             fontWeight = FontWeight.Bold,
@@ -1462,7 +1683,7 @@ private fun StepTriSourceVerification() {
         )
 
         Text(
-            text = "• Tri-Source Mandate: Every wire reports at least 3 verified international networks (UN OCHA, WHO, Reuters, BBC, AP).\n\n• Variance Tags: When casualty counts or claims contradict, NewsThing highlights the discrepancy in Signal Red.\n\n• Zero Sensationalism: 100% factual wire ingestion checked every 60 minutes.",
+            text = strings.triSourceBullets,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 10.sp,
@@ -1472,28 +1693,37 @@ private fun StepTriSourceVerification() {
 }
 
 // -------------------------------------------------------------------------
-// STEP 8: SUMMARY & GITHUB REPOSITORY LINK
+// STEP 9: SUMMARY & GITHUB REPOSITORY LINK
 // -------------------------------------------------------------------------
 
 @Composable
 private fun StepSetupSummary(
+    selectedLanguageOption: AppLanguageOption,
+    resolvedLanguage: AppLanguageOption,
     currentDesignStyle: DesignStyle,
     appFontScale: Float,
     notificationPreferences: NotificationPreferences,
     favoriteCount: Int,
     userFeedProfile: UserFeedProfile,
     backgroundSyncPreferences: BackgroundSyncPreferences,
-    isNothing: Boolean
+    isNothing: Boolean,
+    strings: AppText
 ) {
     val context = LocalContext.current
     val hapticEngine = LocalHapticEngine.current
-    val countryName = PersonalizationCatalog.findCountry(userFeedProfile.countryCode).name
+    val rawCountry = PersonalizationCatalog.findCountry(userFeedProfile.countryCode)
+    val countryName = strings.countryName(rawCountry.code, rawCountry.name)
     val alignmentLabel = when (userFeedProfile.alignmentMode) {
-        AlignmentMode.PARTIES -> "${userFeedProfile.selectedParties.size} PARTIES"
-        AlignmentMode.SPECTRUM -> userFeedProfile.selectedSpectrum.uppercase()
-        AlignmentMode.NON_PARTISAN -> "NON-PARTISAN"
+        AlignmentMode.PARTIES -> strings.partiesCountFmt.format(userFeedProfile.selectedParties.size)
+        AlignmentMode.SPECTRUM -> strings.spectrumLabel(userFeedProfile.selectedSpectrum, userFeedProfile.selectedSpectrum).uppercase()
+        AlignmentMode.NON_PARTISAN -> strings.nonPartisanBadge
     }
     val textSizePercent = (appFontScale * 100f).roundToInt().coerceIn(100, 150)
+    val langSummaryText = if (selectedLanguageOption == AppLanguageOption.SYSTEM) {
+        strings.languageDetectedChipFmt.format(AppLanguageManager.localizedTagLabel(resolvedLanguage))
+    } else {
+        AppLanguageManager.localizedTagLabel(resolvedLanguage)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1519,7 +1749,29 @@ private fun StepSetupSummary(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "INTERFACE ENGINE:",
+                    text = strings.summaryLanguageLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontSize = 9.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = langSummaryText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SignalRed,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.End
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = strings.summaryEngineLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.sp,
@@ -1541,7 +1793,7 @@ private fun StepSetupSummary(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "MY FEED COUNTRY & LENS:",
+                    text = strings.summaryCountryLensLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.sp,
@@ -1563,14 +1815,14 @@ private fun StepSetupSummary(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "TOPICS & PINNED:",
+                    text = strings.summaryTopicsPinnedLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.sp,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "${userFeedProfile.selectedTopics.size} TOPICS • $favoriteCount OUTLETS",
+                    text = strings.summaryTopicsFmt.format(userFeedProfile.selectedTopics.size, favoriteCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
@@ -1585,7 +1837,7 @@ private fun StepSetupSummary(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "TEXT SIZE:",
+                    text = strings.summaryTextSizeLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.sp,
@@ -1607,7 +1859,7 @@ private fun StepSetupSummary(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "BACKGROUND & ALERTS:",
+                    text = strings.summaryBgAlertsLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.sp,
@@ -1620,9 +1872,13 @@ private fun StepSetupSummary(
                     notificationPreferences.scienceClimate,
                     notificationPreferences.economyEnergy
                 ).count { it }
-                val bgLabel = if (backgroundSyncPreferences.liveServiceEnabled) "LIVE SVC" else if (backgroundSyncPreferences.workManagerEnabled) "WORKMGR" else "MANUAL"
+                val bgLabel = when {
+                    backgroundSyncPreferences.liveServiceEnabled -> strings.summaryBgLive
+                    backgroundSyncPreferences.workManagerEnabled -> strings.summaryBgWorkmgr
+                    else -> strings.summaryBgManual
+                }
                 Text(
-                    text = "$bgLabel • $enabledCount ALERTS",
+                    text = strings.summaryAlertsFmt.format(enabledCount, bgLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = SignalRed,
                     fontWeight = FontWeight.Bold,
@@ -1664,13 +1920,13 @@ private fun StepSetupSummary(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Code,
-                        contentDescription = "GitHub Repository",
+                        contentDescription = strings.summaryGithubMaterial,
                         tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
                     Column {
                         Text(
-                            text = if (isNothing) "GITHUB REPO // UPDATES" else "Check GitHub Repository",
+                            text = if (isNothing) strings.summaryGithubNothing else strings.summaryGithubMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                             fontWeight = FontWeight.Bold,
@@ -1689,7 +1945,7 @@ private fun StepSetupSummary(
 
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                    contentDescription = "Open GitHub Repository in browser",
+                    contentDescription = strings.summaryGithubMaterial,
                     tint = if (isNothing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1703,7 +1959,7 @@ private fun StepSetupSummary(
 // -------------------------------------------------------------------------
 
 @Composable
-private fun AnimatedTriSourceGraphic() {
+private fun AnimatedTriSourceGraphic(consensusLabel: String) {
     val infiniteTransition = rememberInfiniteTransition(label = "tri_anim")
     val pulse by infiniteTransition.animateFloat(
         initialValue = 0.4f,
@@ -1742,7 +1998,7 @@ private fun AnimatedTriSourceGraphic() {
                 .padding(horizontal = 7.dp, vertical = 2.dp)
         ) {
             Text(
-                text = "100% FACT CONSENSUS",
+                text = consensusLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 fontSize = 8.sp

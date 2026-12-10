@@ -72,6 +72,8 @@ import com.example.ui.theme.NothingRedTintDark
 import com.example.ui.theme.NothingRedTintLight
 import com.example.ui.theme.SignalRed
 import kotlin.math.roundToInt
+import com.example.localization.AppStrings
+import com.example.localization.LocalAppLanguage
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -90,7 +92,9 @@ fun FeedPersonalizationEditor(
     showTopics: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val activeCountry = PersonalizationCatalog.findCountry(profile.countryCode)
+    val localizedCountryName = strings.countryName(activeCountry.code, activeCountry.name)
     val hapticEngine = LocalHapticEngine.current
     val labelSize = if (compact) 9.5.sp else 10.5.sp
     val chipVert = if (compact) 5.dp else 7.dp
@@ -102,7 +106,7 @@ fun FeedPersonalizationEditor(
     ) {
         // 1. Country Selector
         Text(
-            text = if (isNothing) "YOUR COUNTRY // ${activeCountry.name.uppercase()}" else "Your Country: ${activeCountry.name}",
+            text = if (isNothing) strings.yourCountryNothingFmt.format(localizedCountryName.uppercase()) else strings.yourCountryMaterialFmt.format(localizedCountryName),
             style = MaterialTheme.typography.labelSmall,
             color = SignalRed,
             fontWeight = FontWeight.Bold,
@@ -117,8 +121,9 @@ fun FeedPersonalizationEditor(
         ) {
             PersonalizationCatalog.countries.forEach { country ->
                 val selected = country.code.equals(profile.countryCode, ignoreCase = true)
+                val cName = strings.countryName(country.code, country.name)
                 SelectablePillChip(
-                    text = "${country.code} • ${country.name}",
+                    text = "${country.code} • $cName",
                     selected = selected,
                     isNothing = isNothing,
                     compact = compact,
@@ -132,7 +137,7 @@ fun FeedPersonalizationEditor(
 
         // 2. Political Alignment Mode
         Text(
-            text = if (isNothing) "POLITICAL LENS" else "Political Alignment",
+            text = if (isNothing) strings.politicalLensNothing else strings.politicalLensMaterial,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
@@ -144,9 +149,9 @@ fun FeedPersonalizationEditor(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             listOf(
-                AlignmentMode.PARTIES to if (isNothing) "PARTIES" else "Parties",
-                AlignmentMode.SPECTRUM to if (isNothing) "SPECTRUM" else "Spectrum",
-                AlignmentMode.NON_PARTISAN to if (isNothing) "NON-PARTISAN" else "Non-Partisan"
+                AlignmentMode.PARTIES to if (isNothing) strings.modePartiesNothing else strings.modePartiesMaterial,
+                AlignmentMode.SPECTRUM to if (isNothing) strings.modeSpectrumNothing else strings.modeSpectrumMaterial,
+                AlignmentMode.NON_PARTISAN to if (isNothing) strings.modeNonPartisanNothing else strings.modeNonPartisanMaterial
             ).forEach { (mode, title) ->
                 val selected = profile.alignmentMode == mode
                 SelectablePillChip(
@@ -167,7 +172,7 @@ fun FeedPersonalizationEditor(
         when (profile.alignmentMode) {
             AlignmentMode.PARTIES -> {
                 Text(
-                    text = "${activeCountry.name} parties (multi-select):",
+                    text = strings.countryPartiesPromptFmt.format(localizedCountryName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = if (compact) 9.sp else 10.sp
@@ -179,8 +184,9 @@ fun FeedPersonalizationEditor(
                 ) {
                     activeCountry.parties.forEach { party ->
                         val selected = profile.selectedParties.contains(party)
+                        val pLabel = strings.partyLabel(party)
                         SelectablePillChip(
-                            text = if (selected) "✓ $party" else party,
+                            text = if (selected) "✓ $pLabel" else pLabel,
                             selected = selected,
                             isNothing = isNothing,
                             compact = compact,
@@ -200,8 +206,9 @@ fun FeedPersonalizationEditor(
                 ) {
                     PersonalizationCatalog.spectrumOptions.forEach { spec ->
                         val selected = profile.selectedSpectrum.equals(spec.id, ignoreCase = true)
+                        val sLabel = strings.spectrumLabel(spec.id, spec.label)
                         SelectablePillChip(
-                            text = spec.label,
+                            text = sLabel,
                             selected = selected,
                             isNothing = isNothing,
                             compact = compact,
@@ -224,7 +231,7 @@ fun FeedPersonalizationEditor(
                     )
                 ) {
                     Text(
-                        text = "Prioritizing primary records, neutral wire bureaus, and non-partisan factual audits.",
+                        text = strings.nonPartisanInfo,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = if (compact) 9.sp else 10.sp,
@@ -264,14 +271,14 @@ fun FeedPersonalizationEditor(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Text(
-                        text = if (isNothing) "ALL-SIDES MODE" else "All-Sides Viewpoints",
+                        text = if (isNothing) strings.allSidesNothing else strings.allSidesMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = labelSize
                     )
                     Text(
-                        text = "Include contrasting viewpoints alongside your alignment so nothing stays hidden.",
+                        text = strings.allSidesDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = if (compact) 8.5.sp else 9.5.sp,
@@ -310,9 +317,9 @@ fun FeedPersonalizationEditor(
             ) {
                 Text(
                     text = if (isNothing) {
-                        "NEWS CATEGORIES (${profile.selectedTopics.size} ACTIVE)"
+                        strings.newsCategoriesNothingFmt.format(profile.selectedTopics.size)
                     } else {
-                        "News Categories (${profile.selectedTopics.size} active)"
+                        strings.newsCategoriesMaterialFmt.format(profile.selectedTopics.size)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -323,7 +330,7 @@ fun FeedPersonalizationEditor(
                 if (onSelectAllTopics != null && onClearTopics != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = if (isNothing) "[ALL]" else "Select All",
+                            text = if (isNothing) strings.selectAllNothing else strings.selectAllMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = SignalRed,
                             fontWeight = FontWeight.Bold,
@@ -336,7 +343,7 @@ fun FeedPersonalizationEditor(
                                 .testTag("topics_select_all_button")
                         )
                         Text(
-                            text = if (isNothing) "[CLEAR]" else "Clear",
+                            text = if (isNothing) strings.clearNothing else strings.clearMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier
@@ -358,8 +365,9 @@ fun FeedPersonalizationEditor(
             ) {
                 PersonalizationCatalog.topicOptions.forEach { topic ->
                     val selected = profile.selectedTopics.contains(topic.id)
+                    val tLabel = strings.topicLabel(topic.id, topic.label)
                     SelectablePillChip(
-                        text = if (selected) "✓ ${topic.label}" else topic.label,
+                        text = if (selected) "✓ $tLabel" else tLabel,
                         selected = selected,
                         isNothing = isNothing,
                         compact = compact,
@@ -384,6 +392,7 @@ fun StepChooseNewsCategories(
     onClearTopics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -396,14 +405,14 @@ fun StepChooseNewsCategories(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isNothing) "CHOOSE NEWS GENRES" else "Choose Your News Genres",
+                    text = if (isNothing) strings.chooseGenresNothing else strings.chooseGenresMaterial,
                     style = MaterialTheme.typography.labelMedium,
                     color = SignalRed,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 )
                 Text(
-                    text = "${profile.selectedTopics.size} of ${PersonalizationCatalog.topicOptions.size} active in My Feed",
+                    text = strings.genresActiveFmt.format(profile.selectedTopics.size, PersonalizationCatalog.topicOptions.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 9.5.sp
@@ -413,7 +422,7 @@ fun StepChooseNewsCategories(
             val hapticEngine = LocalHapticEngine.current
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = if (isNothing) "[SELECT ALL]" else "Select All",
+                    text = if (isNothing) strings.selectAllNothing else strings.selectAllMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = SignalRed,
                     fontWeight = FontWeight.Bold,
@@ -426,7 +435,7 @@ fun StepChooseNewsCategories(
                         .testTag("step_categories_select_all")
                 )
                 Text(
-                    text = if (isNothing) "[CLEAR]" else "Clear",
+                    text = if (isNothing) strings.clearNothing else strings.clearMaterial,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier
@@ -448,8 +457,9 @@ fun StepChooseNewsCategories(
         ) {
             PersonalizationCatalog.topicOptions.forEach { topic ->
                 val selected = profile.selectedTopics.contains(topic.id)
+                val tLabel = strings.topicLabel(topic.id, topic.label)
                 SelectablePillChip(
-                    text = if (selected) "✓ ${topic.label}" else topic.label,
+                    text = if (selected) "✓ $tLabel" else tLabel,
                     selected = selected,
                     isNothing = isNothing,
                     compact = false,
@@ -472,7 +482,7 @@ fun StepChooseNewsCategories(
             )
         ) {
             Text(
-                text = "My Feed prioritizes these categories while keeping contrasting political angles visible under All-Sides. The Planet World tab always shows every wire globally.",
+                text = strings.genresInfoNote,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 9.5.sp,
@@ -493,6 +503,7 @@ fun NewsCategoryPickerDialog(
     onClearTopics: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier
@@ -519,13 +530,13 @@ fun NewsCategoryPickerDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isNothing) "CHOOSE NEWS CATEGORIES" else "Choose News Categories",
+                            text = if (isNothing) strings.pickerTitleNothing else strings.pickerTitleMaterial,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${selectedTopics.size} active in My Feed (Sports, Tech, Cars, AI & more)",
+                            text = strings.pickerSubtitleFmt.format(selectedTopics.size, PersonalizationCatalog.topicOptions.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -542,7 +553,7 @@ fun NewsCategoryPickerDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "Close category picker",
+                            contentDescription = strings.closeDesc,
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -555,8 +566,9 @@ fun NewsCategoryPickerDialog(
                 ) {
                     PersonalizationCatalog.topicOptions.forEach { topic ->
                         val selected = selectedTopics.contains(topic.id)
+                        val tLabel = strings.topicLabel(topic.id, topic.label)
                         SelectablePillChip(
-                            text = if (selected) "✓ ${topic.label}" else topic.label,
+                            text = if (selected) "✓ $tLabel" else tLabel,
                             selected = selected,
                             isNothing = isNothing,
                             compact = false,
@@ -576,7 +588,7 @@ fun NewsCategoryPickerDialog(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = if (isNothing) "[SELECT ALL]" else "Select All",
+                            text = if (isNothing) strings.selectAllNothing else strings.selectAllMaterial,
                             style = MaterialTheme.typography.labelMedium,
                             color = SignalRed,
                             fontWeight = FontWeight.Bold,
@@ -589,7 +601,7 @@ fun NewsCategoryPickerDialog(
                                 .testTag("dialog_topics_select_all")
                         )
                         Text(
-                            text = if (isNothing) "[CLEAR]" else "Clear",
+                            text = if (isNothing) strings.clearNothing else strings.clearMaterial,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier
@@ -617,7 +629,7 @@ fun NewsCategoryPickerDialog(
                         )
                     ) {
                         Text(
-                            text = if (isNothing) "APPLY CATEGORIES" else "Done",
+                            text = if (isNothing) strings.applyCategoriesNothing else strings.doneMaterial,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -641,6 +653,7 @@ fun BackgroundSyncControlPanel(
     onRequestBatteryExemption: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val isDark = LocalIsDarkTheme.current
     val hapticEngine = LocalHapticEngine.current
     val nothingGreenBg = if (isDark) NothingGreenTintDark else NothingGreenTintLight
@@ -680,7 +693,7 @@ fun BackgroundSyncControlPanel(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.BatteryChargingFull,
-                    contentDescription = "Background battery exemption status",
+                    contentDescription = if (isBatteryExempted) strings.bgAllowedMaterial else strings.bgAllowMaterial,
                     tint = if (isBatteryExempted) MaterialTheme.colorScheme.primary else SignalRed,
                     modifier = Modifier.size(18.dp)
                 )
@@ -688,9 +701,9 @@ fun BackgroundSyncControlPanel(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isBatteryExempted) {
-                            if (isNothing) "BACKGROUND ACCESS // UNRESTRICTED" else "Background Run Allowed"
+                            if (isNothing) strings.bgAllowedNothing else strings.bgAllowedMaterial
                         } else {
-                            if (isNothing) "ALLOW BACKGROUND RUNNING" else "Allow Background Execution"
+                            if (isNothing) strings.bgAllowNothing else strings.bgAllowMaterial
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isBatteryExempted) MaterialTheme.colorScheme.onSurface else SignalRed,
@@ -698,11 +711,7 @@ fun BackgroundSyncControlPanel(
                         fontSize = if (compact) 9.5.sp else 10.sp
                     )
                     Text(
-                        text = if (isBatteryExempted) {
-                            "Android won't freeze NewsThing's live background wire checks."
-                        } else {
-                            "Grant unrestricted background battery access so dispatches stay live."
-                        },
+                        text = if (isBatteryExempted) strings.bgAllowedDesc else strings.bgAllowDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = if (compact) 8.5.sp else 9.5.sp,
@@ -729,7 +738,7 @@ fun BackgroundSyncControlPanel(
                     )
                 ) {
                     Text(
-                        text = if (isBatteryExempted) "OK ✓" else if (isNothing) "ALLOW BG" else "Allow",
+                        text = if (isBatteryExempted) strings.okBadge else if (isNothing) strings.allowBgNothing else strings.allowMaterial,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -762,20 +771,20 @@ fun BackgroundSyncControlPanel(
             ) {
                 Icon(
                     imageVector = if (hasNotificationPermission) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
-                    contentDescription = "Notification permission",
+                    contentDescription = strings.notifGrantedSync,
                     tint = if (hasNotificationPermission) MaterialTheme.colorScheme.primary else SignalRed,
                     modifier = Modifier.size(16.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (hasNotificationPermission) "NOTIFICATION ACCESS GRANTED" else "ALLOW NOTIFICATIONS FOR SYNC",
+                        text = if (hasNotificationPermission) strings.notifGrantedSync else strings.notifAllowSync,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = if (compact) 9.sp else 9.5.sp
                     )
                     Text(
-                        text = "Required to post live updates & foreground sync indicator.",
+                        text = strings.notifSyncDesc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontSize = if (compact) 8.5.sp else 9.sp
@@ -798,7 +807,7 @@ fun BackgroundSyncControlPanel(
                         )
                     ) {
                         Text(
-                            text = if (isNothing) "ALLOW" else "Allow",
+                            text = if (isNothing) strings.allowCapsNothing else strings.allowMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -816,8 +825,8 @@ fun BackgroundSyncControlPanel(
 
         // Toggle 1: WorkManager Periodic Sync
         BackgroundToggleRow(
-            title = if (isNothing) "WORKMANAGER PERIODIC SYNC" else "Periodic Background Updates",
-            description = "Battery-friendly WorkManager refresh every 30 minutes when online.",
+            title = if (isNothing) strings.workmgrNothing else strings.workmgrMaterial,
+            description = strings.workmgrDesc,
             checked = syncPrefs.workManagerEnabled,
             isNothing = isNothing,
             compact = compact,
@@ -827,8 +836,8 @@ fun BackgroundSyncControlPanel(
 
         // Toggle 2: Visible Live Foreground Sync Service
         BackgroundToggleRow(
-            title = if (isNothing) "LIVE BACKGROUND NOTIFICATION SERVICE" else "Live Sync Service Notification",
-            description = "Keeps an ongoing data-sync notification running continuously in the background.",
+            title = if (isNothing) strings.liveSvcNothing else strings.liveSvcMaterial,
+            description = strings.liveSvcDesc,
             checked = syncPrefs.liveServiceEnabled,
             isNothing = isNothing,
             compact = compact,
@@ -989,16 +998,17 @@ fun AccessibilityTextScaleControl(
     onResetFontScale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = AppStrings.of(LocalAppLanguage.current)
     val percent = (appFontScale * 100f).roundToInt().coerceIn(100, 150)
     val hapticEngine = LocalHapticEngine.current
     val lastStepBucket = remember {
         mutableIntStateOf(((appFontScale.coerceIn(1.0f, 1.5f) - 1.0f) / 0.05f).roundToInt())
     }
     val scaleLabel = when {
-        percent >= 140 -> if (isNothing) "EXTRA LARGE" else "Extra Large"
-        percent >= 120 -> if (isNothing) "LARGE" else "Large"
-        percent >= 108 -> if (isNothing) "MEDIUM" else "Medium"
-        else -> if (isNothing) "STANDARD" else "Standard"
+        percent >= 140 -> strings.scaleExtraLargeLabel
+        percent >= 120 -> strings.scaleLargeLabel
+        percent >= 108 -> strings.scaleMediumLabel
+        else -> strings.scaleStandardLabel
     }
 
     Column(
@@ -1017,12 +1027,12 @@ fun AccessibilityTextScaleControl(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.FormatSize,
-                    contentDescription = "Accessibility text size",
+                    contentDescription = strings.textSizeMaterial,
                     tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = if (isNothing) "TEXT SIZE // ACCESSIBILITY" else "Text Size",
+                    text = if (isNothing) strings.textSizeNothing else strings.textSizeMaterial,
                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -1055,12 +1065,12 @@ fun AccessibilityTextScaleControl(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.RestartAlt,
-                            contentDescription = "Reset text size to 100%",
+                            contentDescription = strings.resetButtonMaterial,
                             tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = if (isNothing) "RESET" else "Reset",
+                            text = if (isNothing) strings.resetButtonNothing else strings.resetButtonMaterial,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                             fontSize = 9.sp
@@ -1091,7 +1101,7 @@ fun AccessibilityTextScaleControl(
         }
 
         Text(
-            text = "Scale headlines, wire summaries, tabs, and setup text smoothly up to 150%.",
+            text = strings.textSizeDesc,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
             fontSize = if (compact) 9.sp else 10.sp
@@ -1123,19 +1133,19 @@ fun AccessibilityTextScaleControl(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "100% Standard",
+                text = strings.scale100,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 9.sp
             )
             Text(
-                text = "125% Large",
+                text = strings.scale125,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontSize = 9.sp
             )
             Text(
-                text = "150% Max",
+                text = strings.scale150,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (percent >= 145) SignalRed else MaterialTheme.colorScheme.secondary,
                 fontWeight = if (percent >= 145) FontWeight.Bold else FontWeight.Normal,
@@ -1160,18 +1170,18 @@ fun AccessibilityTextScaleControl(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = if (isNothing) "LIVE READABILITY PREVIEW // $percent%" else "Live Readability Preview • $percent%",
+                        text = if (isNothing) strings.scalePreviewNothingFmt.format(percent) else strings.scalePreviewMaterialFmt.format(percent),
                         style = MaterialTheme.typography.labelSmall,
                         color = SignalRed,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "3-Source Verified Dispatch Title Scales Here",
+                        text = strings.scalePreviewTitle,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Slide left or right to make all words across NewsThing larger and easier to read.",
+                        text = strings.scalePreviewBody,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary
                     )
