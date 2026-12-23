@@ -25,22 +25,25 @@ data class AppReleaseNote(
 val NEWSTHING_RELEASE_LOG = listOf(
     AppReleaseNote(
         version = CURRENT_RELEASE_VERSION,
-        title = "6 Languages, Live Auto-Translation, Marin Language Card, Full In-App Stories & Zero-Scroll Cards",
-        summary = "Full Arabic (RTL), Simplified & Traditional Chinese, English, French, Russian, and Spanish support with automatic phone language matching, live auto-translation of every new story, Marin holding the Step 1 Language Card & new chibi Update Watch portrait, zero-scroll full-fit dialogue cards, folded-paper heart logo, and full in-app stories.",
+        title = "Folded-Paper Heart Logo, 6 Languages, Clustered Live Wires, Listen Mode, Daily Briefing, Folders, Widget & Marin Moods",
+        summary = "New folded-paper black-and-pink heart logo, 7-variant localization & auto-translation, native-language RSS wires with cross-outlet clustering & custom/muted sources, full in-app stories with progress-safe offline sync, hands-free Listen Mode TTS, 100% on-device Daily Briefings & Story Q&A (+ optional Cloud Gemini AI), folders/quotes/reading stats, dual-engine Home Widget, pulsing/morphing badges, sonar & scatter particle physics, 150% text scaling, Marin Moods, and zero-scroll cards.",
         isCurrent = true,
         oldHighlights = listOf(
             "Where It Started (Nothing News v1.0.0): Launched as a clean black-and-white news reader inspired by Nothing OS, with 3-source fact checking, red alert accents, and an offline Saved Library.",
-            "What Felt Rough Before (v1.0.0 -> v2.1.0): Stories needed external websites for full text, loaded slowly one by one, words could disappear on Nothing Light Mode buttons, text size couldn't scale, speech bubbles clipped text into scroll boxes, and the entire app only spoke English."
+            "What Felt Rough Before (v1.0.0 -> v2.1.0): NewsThing only spoke English with fixed English-only RSS links and no clustering, audio mode, widget, folders/stats, or Daily Briefing; stories needed external websites, words could disappear on Nothing Light Mode buttons, text size couldn't scale, onboarding had 9 steps, and dialogue cards required scrolling."
         ),
         newHighlights = listOf(
-            "6 Global Languages (7 Variants) & Auto Device Match: Full localization across Arabic (with RTL mirroring), Simplified Chinese, Traditional Chinese, English, French, Russian, and Spanish—matching your phone's default language automatically with instant switching and zero leftover English.",
-            "Auto Live Story & Full-Article Translation: Every newly fetched RSS wire story and full in-app article automatically translates into your chosen language with on-device translation support and fast local caching.",
-            "Step 1 Marin Language Card & Chibi Update Watch: Added Marin holding the interactive Language Card as Tutorial Step 1 of 10, plus Marin's new Update Log illustration celebrating talking about any language despite being Japanese.",
-            "Full-Fit Zero-Scroll Cards & Speech Bubbles: Expanded all tutorial speech bubbles and lore cards so every line of Marin's dialogue fits cleanly without internal scrolling.",
+            "6 Global Languages (7 Variants) & Auto Device Match: Full localization across Arabic (with RTL layout & speech-pointer mirroring), Simplified Chinese, Traditional Chinese, English, French, Russian, and Spanish—matching your phone's default language automatically with instant switching and zero leftover English.",
+            "Auto Live Story & Full-Article Translation: Native-language RSS feeds match your active language while any new RSS wire story and full in-app article automatically translate into your chosen language with fast local caching.",
+            "Cross-Outlet Clustering, Custom RSS & Source Muting: Automatically clusters matching headlines from independent outlets into real multi-source audits, extracts richer JSON-LD articles/photos, lets you add & test custom RSS feeds, and mutes noisy sources.",
+            "Hands-Free Listen Mode (Android TTS): Play single articles paragraph-by-paragraph, listen to a continuous feed queue, or hear your Daily Briefing read aloud with 0.85x–1.5x speed control, persistent mini-player bar, and notification controls.",
+            "100% On-Device Daily Briefings & Story Q&A (+ Optional Cloud Gemini AI): Instant offline zero-telemetry Daily Briefings, bullet summaries, and grounded Story Q&A out of the box—plus an optional Settings switch for Firebase AI Logic Gemini streaming.",
+            "Folders, Quote Highlights, Reading Stats & Dual-Style Widget: Organize saved stories into custom folders, bookmark memorable quotes with notes, track daily streaks/minutes, and pin the Nothing OS / Material You home-screen widget.",
+            "Step 1 Marin Language Card, Sonar Physics & Zero-Scroll Cards: Interactive sonar wave dot ripples, soft particle repulsion, Marin Moods + Secret #2 trivia, Chibi Update Watch portrait, and full-fit zero-scroll cards.",
             "New Folded-Paper Heart Logo: Refreshed NewsThing's app icon, in-app header emblem, and README artwork with a crisp folded paper and black-and-pink heart.",
             "Full Stories & Updates Inside the App: Stories automatically fetch full multi-paragraph text, images, and key facts when opened—plus an Update button in the reader so you never have to leave for external websites.",
             "Saved Reading Progress Kept Safe: Updating a saved story refreshes its offline content while preserving your exact reading progress.",
-            "Theme Status Badges (Pulsing Dot & Morphing Shapes): Feed headers, story cards, and the reader now feature a pulsing Signal Red dot in Nothing OS and continuously morphing M3 shapes in Material You.",
+            "Theme Status Badges (Pulsing Dot & Morphing Shapes): Feed headers, story cards, and the reader feature a pulsing Signal Red dot in Nothing OS and continuously morphing M3 shapes in Material You.",
             "Clear Words in Light Mode: Fixed a color bug in Nothing OS Light Mode so selected buttons and cards never hide text.",
             "Bigger App Text (Up to 150%): Added an easy text-size slider in Settings and the setup guide to make every word in the app larger and easier to read.",
             "Floating Material You Shapes: Added colorful background shapes and subtle corner accents that float around the screen and smoothly shift between 9 playful forms.",
@@ -48,7 +51,7 @@ val NEWSTHING_RELEASE_LOG = listOf(
             "Pulsing Red Dots in Nothing OS: Upgraded the Nothing OS background with glowing red dot waves that pulse gently and ripple wherever you touch.",
             "Gentle Vibrations With a Switch: Added soft touch vibrations across buttons, switches, shapes, and dots, plus a Settings switch to turn them off anytime.",
             "Squiggling & Dot Progress Bars: Replaced straight reading bars with a wavy squiggling line in Material You and black-to-red dots in Nothing OS across articles, saved stories, and setup.",
-            "Faster & Cleaner Live News: News feeds now load together at once for quicker updates, with messy web symbols cleaned up automatically.",
+            "Faster & Cleaner Live News: News feeds load together at once for quicker updates, with messy web symbols cleaned up automatically.",
             "More Alert Controls & Reader Zoom: Added all 5 breaking-news alert switches in Settings along with quick A- / Aa / A+ text sizing inside articles.",
             "Saved Search & Quick Reset Buttons: Added instant search and a safe Clear All option in your Saved Library, plus one-tap X buttons to clear searches and filters."
         )

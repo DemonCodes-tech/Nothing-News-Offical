@@ -407,6 +407,87 @@ interface AppText {
     val repoSyncOfflineStatus: String
     val repoJustNow: String
 
+    // v2.2.0 Briefings, AI, Listen Mode, Sources, Folders/Quotes/Stats, Widget & Marin Moods
+    val briefingTitle: String
+    val dailyBriefingBtn: String
+    val summaryHeaderLocal: String
+    val sourcesLabelShort: String
+    val qaGroundedPrefix: String
+    val briefingOnDeviceBadge: String
+    val briefingCloudBadge: String
+    val briefingTopVerified: String
+    val briefingKeyNumbers: String
+    val briefingContestedRadar: String
+    val briefingListenBtn: String
+    val aiSummaryBtn: String
+    val aiAskStoryBtn: String
+    val aiAskPlaceholder: String
+    val aiAskSend: String
+    val aiPrivacyLocalNote: String
+    val aiPrivacyCloudNote: String
+    val aiQuickPrompts: List<String>
+
+    val listenModeLabel: String
+    val listenToFeed: String
+    val listenPlay: String
+    val listenPause: String
+    val listenNext: String
+    val listenPrevious: String
+    val listenStop: String
+    val listenParagraphFmt: String
+    val listenQueueFmt: String
+    val listenNotifChannelName: String
+    val ttsSpeedSettingsTitle: String
+    val ttsSpeedSettingsDesc: String
+
+    val manageSourcesBtn: String
+    val customRssTitle: String
+    val customRssNameHint: String
+    val customRssUrlHint: String
+    val customRssAddBtn: String
+    val customRssTesting: String
+    val customRssAddedFmt: String
+    val customRssInvalidError: String
+    val mutedSourcesTitle: String
+    val muteSourceLabel: String
+    val unmuteSourceLabel: String
+
+    val cloudAiSettingsTitle: String
+    val cloudAiSettingsDesc: String
+    val cloudAiToggleLabel: String
+
+    val readingStatsTitle: String
+    val statsStreakDaysFmt: String
+    val statsArticlesReadFmt: String
+    val statsMinutesFmt: String
+    val statsListenedFmt: String
+
+    val folderAll: String
+    val folderGeneral: String
+    val folderSaveTo: String
+    val folderNewHint: String
+    val savedTabStories: String
+    val savedTabQuotes: String
+    val saveQuoteBtn: String
+    val quoteSavedMsg: String
+    val quoteNoteHint: String
+    val noQuotesYet: String
+
+    val widgetTopStoryTag: String
+    val widgetBriefingShortcut: String
+    val widgetListenShortcut: String
+    val widgetNoSavedHint: String
+
+    val marinMoodTitle: String
+    val marinMoodSwitchHint: String
+    val marinMoodLabels: Map<String, Pair<String, String>>
+    val marinTriviaBtn: String
+    val marinTriviaTitle: String
+    val marinTriviaSubtitle: String
+    val marinTriviaBody: String
+    val marinTriviaBullets: List<String>
+    val marinTriviaClose: String
+
     // Localized Catalog Maps
     val categoryNames: Map<String, String>
     val topicLabels: Map<String, Pair<String, String>> // topicId -> (label, shortLabel)

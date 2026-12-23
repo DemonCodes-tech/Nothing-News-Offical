@@ -17,6 +17,14 @@
 
 ## What's New in v2.2.0
 
+- **6 Global Languages (7 Variants) & Auto Device Match:** Full localization across **Arabic (with full RTL layout & speech-pointer mirroring)**, **Simplified Chinese (`zh-CN`)**, **Traditional Chinese (`zh-TW`)**, **English**, **French**, **Russian**, and **Spanish**—automatically matching your device language on startup with instant in-app switching and zero leftover English across screens, alerts, and curated stories.
+- **Native-Language RSS Wires, Cross-Outlet Clustering & Custom/Muted Sources:** Prioritizes authentic native-language RSS feeds matching your active language, automatically clusters matching headlines from independent outlets into real multi-source audits with numeric discrepancy flags, extracts cleaner JSON-LD bodies and editorial photos, and lets you add & test custom RSS feeds or mute noisy outlets.
+- **Automatic Live Story & Full-Article Translation:** Every newly fetched RSS wire story and full in-app article automatically translates into your chosen language via `LiveStoryTranslator` with fast on-device caching.
+- **Hands-Free Listen Mode (Android TTS):** Play single articles paragraph-by-paragraph, listen to a continuous feed queue, or hear your Daily Briefing read aloud with `0.85x–1.5x` speed control, a persistent mini-player bar, and playback notification controls.
+- **100% On-Device Daily Briefings & Story Q&A (+ Optional Cloud Gemini AI):** Zero-telemetry offline Daily Briefings, bullet summaries, and grounded Story Q&A out of the box—plus an optional Settings toggle for Firebase AI Logic Gemini streaming.
+- **Reading Folders, Quote Highlights, Reading Stats & Dual-Style Widget:** Organize saved stories into custom folders, save memorable quotes with notes, track daily reading streaks and minutes, and add the Nothing OS / Material You home-screen widget.
+- **Step 1 Marin Language Card, Sonar Physics, Marin Moods & Chibi Update Watch:** Upgraded onboarding to a **10-step guide** starting with Marin holding the Language Card, sonar wave ripples & soft particle repulsion, cycleable Marin Moods + Secret #2 trivia, chibi Update Log portrait, and zero-scroll dialogue/lore cards.
+
 - **New Folded-Paper Heart Logo:** Brand-new crisp flat launcher icon, adaptive icon, in-app header emblem, and README mark featuring a folded sheet of paper with a dual-tone black-and-pink heart.
 - **Full In-App Stories & Manual Updates:** Opening any dispatch automatically fetches full multi-paragraph article text, imagery, key chronological facts, and primary source excerpts directly inside the reader—no external browser required. Includes an **Update Story** button to refresh details anytime.
 - **Progress-Preserving Offline Sync:** Updating a bookmarked story (manually or via background sync) refreshes its offline Room SQLite content while strictly preserving your saved reading progress.
@@ -55,8 +63,8 @@
 ### Zero-Telemetry Privacy Promise
 - No login walls, no accounts, no analytics SDKs, no advertising IDs, and no tracking servers. All preferences, pinned outlets, and offline saved articles live solely on your device.
 
-### Interactive 9-Step Onboarding & Update Log
-- Guided 9-step setup wizard with Marin Kitagawa portraits (monochrome in Nothing OS, full color in Material You), Settings **Update Log**, direct GitHub release links, and discoverable title/version easter eggs.
+### Interactive 10-Step Onboarding & Update Log
+- Guided **10-step** setup wizard (starting with the live Language Card) with Marin Kitagawa portraits (monochrome in Nothing OS, full color in Material You), Settings **Update Log**, direct GitHub release links, and discoverable title/version easter eggs.
 
 ---
 
@@ -88,6 +96,7 @@ app/src/main/java/com/example/
 │   ├── notifications/   # Notification channels & real Android alert dispatcher
 │   ├── remote/          # Parallel RSS/Atom fetcher & full in-app HTML story extractor
 │   └── repository/      # NewsRepository with progress-preserving offline sync
+├── localization/        # 7-variant AppText catalogs, CuratedStoryLocalizer & LiveStoryTranslator
 ├── ui/
 │   ├── components/      # EngineStatusBadge, NewsThingLogoBadge, Squiggle/Segmented bars,
 │   │                    # DotFieldBackground, MaterialYouExpressiveShapes, Marin guides & Hall of Fame

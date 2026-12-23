@@ -227,6 +227,41 @@ fun stepExpressiveParticle(
     )
 }
 
+/**
+ * Gently separates nearby floating shapes so they glide gracefully past one another.
+ */
+fun applySoftRepulsionStep(
+    particles: List<ExpressiveRoamerParticle>,
+    minDistNorm: Float = 0.16f,
+    strength: Float = 0.018f
+): List<ExpressiveRoamerParticle> {
+    if (particles.size < 2) return particles
+    val mutable = particles.toMutableList()
+    for (i in 0 until mutable.size) {
+        for (j in i + 1 until mutable.size) {
+            val a = mutable[i]
+            val b = mutable[j]
+            val dx = b.xNorm - a.xNorm
+            val dy = b.yNorm - a.yNorm
+            val dist = hypot(dx, dy)
+            if (dist in 0.0001f..minDistNorm) {
+                val push = (1f - dist / minDistNorm) * strength
+                val nx = dx / dist
+                val ny = dy / dist
+                mutable[i] = a.copy(
+                    vx = (a.vx - nx * push).coerceIn(-0.12f, 0.12f),
+                    vy = (a.vy - ny * push).coerceIn(-0.12f, 0.12f)
+                )
+                mutable[j] = b.copy(
+                    vx = (b.vx + nx * push).coerceIn(-0.12f, 0.12f),
+                    vy = (b.vy + ny * push).coerceIn(-0.12f, 0.12f)
+                )
+            }
+        }
+    }
+    return mutable
+}
+
 private fun resolveMorphPairAndProgress(particle: ExpressiveRoamerParticle): Triple<ExpressiveMorphShape, ExpressiveMorphShape, Float> {
     val shapes = ExpressiveMorphShape.entries
     val count = shapes.size
@@ -504,7 +539,9 @@ fun MaterialYouExpressiveBackground(
                 if (lastNanos != 0L) {
                     val dt = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
                     elapsedSec += dt
-                    particles = particles.map { stepExpressiveParticle(it, dt, minNorm = 0.08f, maxNorm = 0.92f) }
+                    particles = applySoftRepulsionStep(
+                        particles.map { stepExpressiveParticle(it, dt, minNorm = 0.08f, maxNorm = 0.92f) }
+                    )
                 }
                 lastNanos = frameNanos
             }
@@ -544,6 +581,14 @@ fun MaterialYouExpressiveBackground(
             }
 
             if (particle.hitBoost > 0.02f) {
+                val echoLeft = left - particle.vx * 180f * particle.hitBoost
+                val echoTop = top - particle.vy * 180f * particle.hitBoost
+                translate(left = echoLeft, top = echoTop) {
+                    drawPath(
+                        path = reusablePath,
+                        color = baseSlotColor.copy(alpha = particle.hitBoost * 0.22f)
+                    )
+                }
                 val ringRadius = (drawSize * 0.52f) * (1f + (1f - particle.hitBoost) * 0.35f)
                 drawCircle(
                     color = palette[(particle.colorSlot + 3) % palette.size].copy(alpha = particle.hitBoost * 0.45f),

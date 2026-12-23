@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -164,6 +165,7 @@ fun OutletDirectoryBar(
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(4.dp))
                     .clickable {
                         hapticEngine?.trigger(HapticCue.UI_TAP)
@@ -227,6 +229,7 @@ fun ChannelLogoBadge(
 
     Row(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .clip(shape)
             .background(
                 if (isSelected) {
@@ -456,6 +459,7 @@ fun FullBroadcasterDirectoryDialog(
                         val isSelected = selectedRegion == region
                         Box(
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(if (isNothing) 2.dp else 12.dp))
                                 .background(
                                     if (isSelected) {

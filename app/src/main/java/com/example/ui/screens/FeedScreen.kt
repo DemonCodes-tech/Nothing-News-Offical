@@ -26,13 +26,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Feed
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
@@ -145,6 +148,9 @@ fun FeedScreen(
     val readerTextScale by viewModel.readerTextScale.collectAsStateWithLifecycle()
     val isUpdatingArticle by viewModel.isUpdatingArticle.collectAsStateWithLifecycle()
     val articleUpdateStatus by viewModel.articleUpdateStatus.collectAsStateWithLifecycle()
+    val availableFolders by viewModel.availableFolders.collectAsStateWithLifecycle()
+    val customFeeds by viewModel.customFeeds.collectAsStateWithLifecycle()
+    val mutedSources by viewModel.mutedSources.collectAsStateWithLifecycle()
     val hapticEngine = LocalHapticEngine.current
     val focusManager = LocalFocusManager.current
     var showCategoryPicker by remember { mutableStateOf(false) }
@@ -222,15 +228,13 @@ fun FeedScreen(
                             hapticEngine?.trigger(HapticCue.UI_NAV)
                             viewModel.openTutorial()
                         },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("feed_tutorial_button")
+                        modifier = Modifier.testTag("feed_tutorial_button")
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.HelpOutline,
                             contentDescription = strings.tutorialButtonDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
 
@@ -240,15 +244,13 @@ fun FeedScreen(
                             hapticEngine?.trigger(HapticCue.UI_TAP)
                             viewModel.toggleSearch()
                         },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("feed_search_button")
+                        modifier = Modifier.testTag("feed_search_button")
                     ) {
                         Icon(
                             imageVector = if (isSearching) Icons.Outlined.Close else Icons.Outlined.Search,
                             contentDescription = strings.searchFeedsDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
 
@@ -258,9 +260,7 @@ fun FeedScreen(
                             hapticEngine?.trigger(HapticCue.UI_NAV)
                             viewModel.navigateTo(AppScreen.SAVED)
                         },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("feed_saved_button")
+                        modifier = Modifier.testTag("feed_saved_button")
                     ) {
                         BadgedBox(
                             badge = {
@@ -281,7 +281,7 @@ fun FeedScreen(
                                 imageVector = Icons.Outlined.Bookmarks,
                                 contentDescription = strings.savedArchiveDesc,
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -292,15 +292,13 @@ fun FeedScreen(
                             hapticEngine?.trigger(HapticCue.UI_NAV)
                             viewModel.navigateTo(AppScreen.SETTINGS)
                         },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("feed_settings_button")
+                        modifier = Modifier.testTag("feed_settings_button")
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = strings.appSettingsDesc,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -354,6 +352,112 @@ fun FeedScreen(
                     maxLines = 1,
                     softWrap = false
                 )
+            }
+
+            // --- Quick Convenience Bar: Daily Briefing, Listen Queue & Sources ---
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = horizontalPad, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val quickShape = RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
+                Row(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(quickShape)
+                        .background(if (isNothing) nothingRedTint else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
+                        .border(
+                            1.dp,
+                            if (isNothing) SignalRed.copy(alpha = 0.8f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                            quickShape
+                        )
+                        .clickable {
+                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                            viewModel.openDailyBriefing()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("feed_daily_briefing_button"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = strings.dailyBriefingBtn,
+                        tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = strings.dailyBriefingBtn,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(quickShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, quickShape)
+                        .clickable {
+                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                            viewModel.playFeedQueue(articles)
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("feed_listen_queue_button"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.GraphicEq,
+                        contentDescription = strings.listenToFeed,
+                        tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = strings.listenToFeed,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(quickShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, quickShape)
+                        .clickable {
+                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                            viewModel.openManageSourcesDialog()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("feed_manage_sources_button"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.RssFeed,
+                        contentDescription = strings.manageSourcesBtn,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    val extraCount = customFeeds.size + mutedSources.size
+                    Text(
+                        text = if (extraCount > 0) "${strings.manageSourcesBtn} ($extraCount)" else strings.manageSourcesBtn,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             // --- Search Field (Conditional) ---
@@ -563,6 +667,7 @@ fun FeedScreen(
                                 onResetFilters = { viewModel.resetFeedFilters() },
                                 onArticleClick = { article -> viewModel.openArticle(article) },
                                 onToggleSave = { article -> viewModel.toggleSaveCurrentArticle(article) },
+                                onListenArticle = { article -> viewModel.playArticle(article) },
                                 onRefresh = { viewModel.refreshFeed() }
                             )
                         }
@@ -594,7 +699,12 @@ fun FeedScreen(
                                 isUpdatingArticle = isUpdatingArticle,
                                 articleUpdateStatus = articleUpdateStatus,
                                 onUpdateArticle = { viewModel.refreshArticle(displayArticle, force = true) },
-                                bottomContentPadding = 92.dp
+                                onListenArticle = { viewModel.playArticle(displayArticle) },
+                                onOpenAiAssistant = { viewModel.openStoryAiAssistant(displayArticle) },
+                                onSaveHighlight = { quote, note -> viewModel.addHighlight(displayArticle, quote, note) },
+                                availableFolders = availableFolders,
+                                onAssignFolder = { folder -> viewModel.assignArticleFolder(displayArticle, folder) },
+                                bottomContentPadding = 110.dp
                             )
                         } else {
                             Box(
@@ -646,6 +756,7 @@ fun FeedScreen(
                             onResetFilters = { viewModel.resetFeedFilters() },
                             onArticleClick = { article -> viewModel.openArticle(article) },
                             onToggleSave = { article -> viewModel.toggleSaveCurrentArticle(article) },
+                            onListenArticle = { article -> viewModel.playArticle(article) },
                             onRefresh = { viewModel.refreshFeed() }
                         )
                     }
@@ -680,6 +791,7 @@ private fun FeedArticlesList(
     onResetFilters: () -> Unit,
     onArticleClick: (NewsArticle) -> Unit,
     onToggleSave: (NewsArticle) -> Unit,
+    onListenArticle: (NewsArticle) -> Unit,
     onRefresh: () -> Unit
 ) {
     val deviceProfile = LocalDeviceProfile.current
@@ -969,12 +1081,13 @@ private fun FeedArticlesList(
                 article = article,
                 isNothing = isNothing,
                 onClick = { onArticleClick(article) },
-                onToggleSave = { onToggleSave(article) }
+                onToggleSave = { onToggleSave(article) },
+                onListen = { onListenArticle(article) }
             )
         }
 
         item {
-            Spacer(modifier = Modifier.height(92.dp))
+            Spacer(modifier = Modifier.height(118.dp))
         }
     }
 }
@@ -984,7 +1097,8 @@ fun FeedArticleCard(
     article: NewsArticle,
     isNothing: Boolean,
     onClick: () -> Unit,
-    onToggleSave: () -> Unit
+    onToggleSave: () -> Unit,
+    onListen: () -> Unit = {}
 ) {
     val deviceProfile = LocalDeviceProfile.current
     val isDark = LocalIsDarkTheme.current
@@ -1162,7 +1276,7 @@ fun FeedArticleCard(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Footer: Sourcing & Bookmark
+            // Footer: Sourcing, Listen & Bookmark
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1174,19 +1288,36 @@ fun FeedArticleCard(
                     color = MaterialTheme.colorScheme.secondary
                 )
 
-                IconButton(
-                    onClick = {
-                        hapticEngine?.trigger(HapticCue.UI_TOGGLE)
-                        onToggleSave()
-                    },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = if (article.isSaved) Icons.Outlined.Check else Icons.Outlined.BookmarkBorder,
-                        contentDescription = if (article.isSaved) strings.savedDesc else strings.saveOfflineDesc,
-                        tint = if (article.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                            onListen()
+                        },
+                        modifier = Modifier.testTag("card_listen_${article.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GraphicEq,
+                            contentDescription = strings.listenModeLabel,
+                            tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                            onToggleSave()
+                        },
+                        modifier = Modifier.testTag("card_save_${article.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (article.isSaved) Icons.Outlined.Check else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (article.isSaved) strings.savedDesc else strings.saveOfflineDesc,
+                            tint = if (article.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

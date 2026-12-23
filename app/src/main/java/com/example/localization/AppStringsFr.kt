@@ -429,6 +429,96 @@ val FR_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "CACHE HORS LIGNE // VÉRIFIÉ"
     override val repoJustNow = "À L'INSTANT"
 
+    override val briefingTitle = "Briefing Quotidien Vérifié"
+    override val dailyBriefingBtn = "Briefing"
+    override val summaryHeaderLocal = "Résumé Sur Appareil"
+    override val sourcesLabelShort = "sources"
+    override val qaGroundedPrefix = "Basé sur l'article et l'audit :"
+    override val briefingOnDeviceBadge = "100% Local • Zéro Suivi"
+    override val briefingCloudBadge = "Gemini Cloud IA • Optionnel"
+    override val briefingTopVerified = "Faits Majeurs Vérifiés"
+    override val briefingKeyNumbers = "Chiffres Clés"
+    override val briefingContestedRadar = "Radar des Écarts"
+    override val briefingListenBtn = "Écouter le Briefing"
+    override val aiSummaryBtn = "Résumé & Questions"
+    override val aiAskStoryBtn = "Question IA"
+    override val aiAskPlaceholder = "Posez une question sur les chiffres ou sources..."
+    override val aiAskSend = "Envoyer"
+    override val aiPrivacyLocalNote = "Exécution 100% hors ligne sur votre appareil, sans aucun suivi."
+    override val aiPrivacyCloudNote = "Diffusion via Gemini Cloud IA optionnel (modifiable dans Réglages)."
+    override val aiQuickPrompts = listOf("Chiffres clés ?", "Qui a confirmé ?", "Des divergences ?")
+
+    override val listenModeLabel = "Mode Écoute"
+    override val listenToFeed = "Écouter"
+    override val listenPlay = "Lire"
+    override val listenPause = "Pause"
+    override val listenNext = "Suivant"
+    override val listenPrevious = "Précédent"
+    override val listenStop = "Arrêter"
+    override val listenParagraphFmt = "Parag. %1\$d/%2\$d"
+    override val listenQueueFmt = "Article %1\$d/%2\$d"
+    override val listenNotifChannelName = "Mode Écoute Mains Libres"
+    override val ttsSpeedSettingsTitle = "Vitesse du Mode Écoute"
+    override val ttsSpeedSettingsDesc = "Réglez la vitesse par défaut de la synthèse vocale pour les articles et briefings."
+
+    override val manageSourcesBtn = "Sources"
+    override val customRssTitle = "Flux RSS Perso & Médias Masqués"
+    override val customRssNameHint = "Nom du média (ex. Sciences)"
+    override val customRssUrlHint = "URL RSS ou Atom (https://...)"
+    override val customRssAddBtn = "Tester & Ajouter"
+    override val customRssTesting = "Validation RSS..."
+    override val customRssAddedFmt = "Vérifié & ajouté : %s"
+    override val customRssInvalidError = "URL RSS/Atom invalide ou inaccessible."
+    override val mutedSourcesTitle = "Masquer Certains Médias"
+    override val muteSourceLabel = "Masquer la source"
+    override val unmuteSourceLabel = "Réactiver la source"
+
+    override val cloudAiSettingsTitle = "Gemini Cloud IA Optionnel"
+    override val cloudAiSettingsDesc = "L'analyse hors ligne sur l'appareil est active par défaut. Activez Gemini Cloud IA pour le streaming et les questions-réponses avancées."
+    override val cloudAiToggleLabel = "Utiliser Gemini Cloud IA (Opt-in)"
+
+    override val readingStatsTitle = "Statistiques de Lecture"
+    override val statsStreakDaysFmt = "Série de %d j"
+    override val statsArticlesReadFmt = "%d lus"
+    override val statsMinutesFmt = "%d min"
+    override val statsListenedFmt = "%d écoutés"
+
+    override val folderAll = "Tout"
+    override val folderGeneral = "Général"
+    override val folderSaveTo = "Dossier"
+    override val folderNewHint = "Nom du dossier..."
+    override val savedTabStories = "Articles"
+    override val savedTabQuotes = "Citations"
+    override val saveQuoteBtn = "Citer"
+    override val quoteSavedMsg = "Citation enregistrée !"
+    override val quoteNoteHint = "Note facultative..."
+    override val noQuotesYet = "Aucune citation enregistrée. Ouvrez un article et touchez Citer pour conserver un extrait."
+
+    override val widgetTopStoryTag = "PLUS VÉRIFIÉE"
+    override val widgetBriefingShortcut = "Briefing"
+    override val widgetListenShortcut = "Écouter"
+    override val widgetNoSavedHint = "Touchez pour ouvrir l'actualité vérifiée"
+
+    override val marinMoodTitle = "MARIN // HUMEUR & SECRETS"
+    override val marinMoodSwitchHint = "Touchez Marin pour changer d'humeur"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("Présentatrice" to "À jour ! Touchez Briefing à tout moment pour un résumé net en 30 secondes."),
+        "STREAK" to ("Série Active" to "Votre série de lecture est superbe aujourd'hui — continuez à empiler les faits vérifiés !"),
+        "LISTEN" to ("Audio Mains Libres" to "Mettez vos écouteurs et laissez le Mode Écoute lire le fil pendant que vous vous détendez."),
+        "DETECTIVE" to ("Détective des Faits" to "Dès que deux médias donnent des chiffres différents, je le signale sur la carte !"),
+        "NIGHT_OWL" to ("Veille Nocturne" to "Zéro traqueur, zéro cookie, zéro compte — même tard le soir, vos infos restent 100% à vous.")
+    )
+    override val marinTriviaBtn = "Débloquer Secret #2 : Coulisses du Moteur"
+    override val marinTriviaTitle = "Nom de code Marin • Secret #2"
+    override val marinTriviaSubtitle = "Double Moteur & Zéro Suivi"
+    override val marinTriviaBody = "\"Secret #2 débloqué ! NewsThing n'exige aucun compte et prépare votre Briefing Quotidien sur votre téléphone par défaut, tout en basculant en direct entre Nothing OS et Material You !\""
+    override val marinTriviaBullets = listOf(
+        "Double Moteur : Un seul état fluide — ondes sonar Nothing OS contre particules organiques Material You.",
+        "Confidentialité par Défaut : Tout reste local sauf si vous activez Gemini Cloud IA en option dans Réglages.",
+        "Audio & Regroupement : Flux RSS natifs dans votre langue et regroupement automatique entre rédactions."
+    )
+    override val marinTriviaClose = "Fermer"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "Tous les flux",
         "SPORTS" to "Sport",
@@ -608,19 +698,24 @@ val FR_STRINGS: AppText = object : AppText {
     override val releaseLog = listOf(
         AppReleaseNote(
             version = CURRENT_RELEASE_VERSION,
-            title = "6 langues, traduction live auto, carte Marin & bulles sans défilement",
-            summary = "Arabe (RTL), Chinois simplifié & traditionnel, Anglais, Français, Russe et Espagnol avec détection auto du téléphone, traduction automatique de chaque nouvelle dépêche, carte langue de Marin (étape 1/10) + nouvelle illustration du journal, bulles complètes sans scroll interne et logo cœur plié.",
+            title = "Logo cœur plié, 6 langues, flux regroupés, Mode Écoute, Briefing, Dossiers & Widget",
+            summary = "Nouveau logo papier plié cœur noir et rose, traduction auto en 7 variantes, flux RSS natifs par langue avec regroupement multi-sources et sources perso/masquées, articles complets in-app avec sauvegarde de progression, Mode Écoute TTS, Briefing & Q&R 100% locaux (+ Gemini Cloud en option), dossiers/citations/stats, Widget dual, physique sonar, zoom texte 150 % et Humeurs de Marin.",
             isCurrent = true,
             oldHighlights = listOf(
                 "Origines (Nothing News v1.0.0) : Lecteur monochrome noir et blanc inspiré de Nothing OS avec audit 3 sources.",
-                "Limites passées (v1.0.0 -> v2.1.0) : Ouverture externe pour le texte complet, bulles à défilement interne, et interface uniquement en anglais."
+                "Limites passées (v1.0.0 -> v2.1.0) : NewsThing ne parlait qu'anglais sans regroupement de flux, audio, widget ni dossiers ; ouverture externe des articles, texte parfois masqué en mode clair Nothing OS et aucun zoom global."
             ),
             newHighlights = listOf(
                 "6 langues complètes (7 variantes) & détection auto : Arabe RTL, Chinois simplifié/traditionnel, Anglais, Français, Russe et Espagnol partout sans reste d'anglais.",
-                "Traduction automatique en direct : chaque nouvel article RSS et corps complet chargé dans l'app est automatiquement traduit dans votre langue.",
-                "Carte Langue de Marin (Étape 1) & nouveau portrait du Journal : guide en 10 étapes et nouvelle note multilingue de Marin.",
-                "Cartes & bulles taille complète sans scroll : tous les textes de Marin s'affichent entièrement sans zone de défilement cachée.",
-                "Nouveau logo papier plié cœur noir/rose, lecture complète in-app, texte jusqu'à 150 %, haptique et barres de lecture ondulées/à points."
+                "Flux RSS natifs, regroupement & sources perso : regroupe les dépêches concordantes entre médias pour de vrais audits, teste/ajoute vos flux RSS et masque des sources.",
+                "Mode Écoute mains libres (Android TTS) : lecture paragraphe par paragraphe, file continue ou Briefing avec vitesses 0.85x–1.5x, mini-lecteur et contrôles en notification.",
+                "Briefing Quotidien & Q&R 100% locaux (+ Gemini Cloud en option) : analyse hors ligne sans suivi par défaut et option Gemini IA activable dans Réglages.",
+                "Dossiers, citations, stats & Widget dual : classez vos articles en dossiers, épinglez des citations avec notes, suivez vos séries et ajoutez le widget Nothing OS / Material You.",
+                "Carte Langue de Marin (Étape 1), physique sonar & bulles sans scroll : ondes sonar, répulsion douce, Humeurs de Marin + Secret #2 et nouveau portrait chibi.",
+                "Nouveau logo papier plié cœur noir et rose sur l'icône, l'en-tête et la documentation.",
+                "Articles complets & mises à jour dans l'app : chargement multi-paragraphes, images et faits clés directement dans le lecteur tout en préservant la progression de lecture hors ligne.",
+                "Badges dynamiques & formes flottantes Material You : point rouge Signal pulsant sur Nothing OS et 9 formes expressives réactives au toucher.",
+                "Lisibilité mode clair & texte jusqu'à 150 % : contraste corrigé en mode clair, curseur 150 %, barres de progression ondulées/à points et vibrations haptiques avec interrupteur."
             )
         ),
         AppReleaseNote(

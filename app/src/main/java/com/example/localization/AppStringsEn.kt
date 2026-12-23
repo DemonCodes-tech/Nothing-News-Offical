@@ -429,6 +429,96 @@ val EN_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "OFFLINE CACHE // WIRE VERIFIED"
     override val repoJustNow = "JUST NOW"
 
+    override val briefingTitle = "Daily Verified Briefing"
+    override val dailyBriefingBtn = "Briefing"
+    override val summaryHeaderLocal = "On-Device Fact Summary"
+    override val sourcesLabelShort = "sources"
+    override val qaGroundedPrefix = "Grounded in article & source audit:"
+    override val briefingOnDeviceBadge = "100% On-Device • Zero Tracking"
+    override val briefingCloudBadge = "Cloud Gemini AI • Optional"
+    override val briefingTopVerified = "Top Verified Highlights"
+    override val briefingKeyNumbers = "Key Numbers & Metrics"
+    override val briefingContestedRadar = "Contested Claims Radar"
+    override val briefingListenBtn = "Listen to Briefing"
+    override val aiSummaryBtn = "Story Summary & Q&A"
+    override val aiAskStoryBtn = "Ask AI"
+    override val aiAskPlaceholder = "Ask about numbers, sources, or timeline..."
+    override val aiAskSend = "Send question"
+    override val aiPrivacyLocalNote = "Running 100% offline on your device with zero tracking."
+    override val aiPrivacyCloudNote = "Streaming via optional Cloud Gemini AI (switchable anytime in Settings)."
+    override val aiQuickPrompts = listOf("Key numbers?", "Who confirmed this?", "Any discrepancies?")
+
+    override val listenModeLabel = "Listen Mode"
+    override val listenToFeed = "Listen"
+    override val listenPlay = "Play"
+    override val listenPause = "Pause"
+    override val listenNext = "Next"
+    override val listenPrevious = "Previous"
+    override val listenStop = "Stop"
+    override val listenParagraphFmt = "Para %1\$d/%2\$d"
+    override val listenQueueFmt = "Story %1\$d/%2\$d"
+    override val listenNotifChannelName = "Hands-Free Listen Mode"
+    override val ttsSpeedSettingsTitle = "Listen Mode Playback Speed"
+    override val ttsSpeedSettingsDesc = "Adjust default Text-to-Speech speed for stories and briefings."
+
+    override val manageSourcesBtn = "Sources"
+    override val customRssTitle = "Custom RSS Feeds & Muted Outlets"
+    override val customRssNameHint = "Outlet Name (e.g., Science Daily)"
+    override val customRssUrlHint = "RSS or Atom Feed URL (https://...)"
+    override val customRssAddBtn = "Validate & Add Feed"
+    override val customRssTesting = "Validating RSS..."
+    override val customRssAddedFmt = "Verified & added: %s"
+    override val customRssInvalidError = "Invalid RSS/Atom URL or unreachable feed."
+    override val mutedSourcesTitle = "Mute Specific Outlets"
+    override val muteSourceLabel = "Mute source"
+    override val unmuteSourceLabel = "Unmute source"
+
+    override val cloudAiSettingsTitle = "Optional Cloud Gemini AI"
+    override val cloudAiSettingsDesc = "On-device offline analysis is always on by default. Enable Cloud Gemini AI for streamed briefings and conversational story Q&A."
+    override val cloudAiToggleLabel = "Use Cloud Gemini AI (Opt-In)"
+
+    override val readingStatsTitle = "Daily Reading Stats"
+    override val statsStreakDaysFmt = "%d day streak"
+    override val statsArticlesReadFmt = "%d read"
+    override val statsMinutesFmt = "%d min"
+    override val statsListenedFmt = "%d heard"
+
+    override val folderAll = "All"
+    override val folderGeneral = "General"
+    override val folderSaveTo = "Folder"
+    override val folderNewHint = "New folder name..."
+    override val savedTabStories = "Stories"
+    override val savedTabQuotes = "Quotes"
+    override val saveQuoteBtn = "Quote"
+    override val quoteSavedMsg = "Quote highlight saved!"
+    override val quoteNoteHint = "Optional note..."
+    override val noQuotesYet = "No saved quote highlights yet. Open any story and tap Quote to bookmark an excerpt."
+
+    override val widgetTopStoryTag = "TOP VERIFIED"
+    override val widgetBriefingShortcut = "Briefing"
+    override val widgetListenShortcut = "Listen"
+    override val widgetNoSavedHint = "Tap to open live verified news"
+
+    override val marinMoodTitle = "MARIN // LIVE VIBE & LORE"
+    override val marinMoodSwitchHint = "Tap Marin to switch vibe"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("Briefing Anchor" to "All caught up! Tap Daily Briefing anytime for the cleanest 30-second recap across outlets."),
+        "STREAK" to ("Reading Streak" to "Your reading streak is looking super sharp today—keep stacking verified facts!"),
+        "LISTEN" to ("Hands-Free Audio" to "Pop on headphones and let Listen Mode read the wire feed hands-free while you chill."),
+        "DETECTIVE" to ("Fact Detective" to "Whenever two outlets report different numbers, I flag it right away on the card!"),
+        "NIGHT_OWL" to ("Late Wire Watch" to "Zero trackers, zero cookies, zero accounts—even late-night news stays 100% yours.")
+    )
+    override val marinTriviaBtn = "Unlock Secret #2: Studio & Engine Trivia"
+    override val marinTriviaTitle = "Codename Marin • Secret #2"
+    override val marinTriviaSubtitle = "Dual-OS Engine & Zero-Tracking Trivia"
+    override val marinTriviaBody = "\"Secret #2 unlocked! NewsThing keeps zero accounts and runs your Daily Briefing right on your phone by default—while switching between OLED Nothing dots and bouncy Material You shapes in real time!\""
+    override val marinTriviaBullets = listOf(
+        "Theme Switcher: Dual engines share one clean state—Nothing OS dot-matrix ripples vs Material You dynamic particles.",
+        "Zero Tracking Default: News stays on-device unless you flip on Optional Cloud Gemini AI in Settings.",
+        "Audio & Clusters: Native RSS wires match your language and cluster matching headlines across outlets."
+    )
+    override val marinTriviaClose = "Close Trivia"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "All Wires",
         "SPORTS" to "Sports",

@@ -34,4 +34,5 @@
     <string name="marin_origin_codename_note_material">Project Codename: Marin • Official Release: NewsThing</string>
     <string name="marin_origin_dismiss_nothing">[CLOSE SECRET]</string>
     <string name="marin_origin_dismiss_material">Got it, Secret Kept!</string>
+    <string name="widget_description">Top verified headline, Daily Briefing, and Listen shortcut in Nothing OS and Material You styles.</string>
 </resources>

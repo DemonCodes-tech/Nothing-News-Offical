@@ -44,5 +44,7 @@ data class NewsArticle(
     val matchBadges: List<String> = emptyList(),
     val sourceUrl: String? = null,
     val isFullArticleLoaded: Boolean = false,
-    val lastUpdatedString: String? = null
+    val lastUpdatedString: String? = null,
+    val sourceLanguageCode: String = "en",
+    val folderName: String = "General"
 )

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
@@ -39,9 +44,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.NewsArticle
+import com.example.ui.components.AssignFolderDialog
 import com.example.ui.components.DiscrepancyCallout
 import com.example.ui.components.EngineStatusBadge
 import com.example.ui.components.ExpressiveAnimatedShapeBadge
@@ -65,6 +75,7 @@ import com.example.ui.components.FactualityBadge
 import com.example.ui.components.NewsChannelLogoBadge
 import com.example.ui.components.NewsImageViewer
 import com.example.ui.components.NothingCard
+import com.example.ui.components.SaveQuoteHighlightDialog
 import com.example.ui.components.SegmentedProgressBar
 import com.example.ui.components.SourceAuditCard
 import com.example.ui.components.SquiggleProgressBar
@@ -90,6 +101,7 @@ fun ArticleDetailScreen(
     val readerTextScale by viewModel.readerTextScale.collectAsStateWithLifecycle()
     val isUpdatingArticle by viewModel.isUpdatingArticle.collectAsStateWithLifecycle()
     val articleUpdateStatus by viewModel.articleUpdateStatus.collectAsStateWithLifecycle()
+    val availableFolders by viewModel.availableFolders.collectAsStateWithLifecycle()
 
     if (!isTwoPane) {
         BackHandler {
@@ -107,7 +119,13 @@ fun ArticleDetailScreen(
         onCycleTextScale = { viewModel.cycleReaderTextScale() },
         isUpdatingArticle = isUpdatingArticle,
         articleUpdateStatus = articleUpdateStatus,
-        onUpdateArticle = { viewModel.refreshActiveArticle(force = true) }
+        onUpdateArticle = { viewModel.refreshActiveArticle(force = true) },
+        onListenArticle = { viewModel.playArticle(article) },
+        onOpenAiAssistant = { viewModel.openStoryAiAssistant(article) },
+        onSaveHighlight = { quote, note -> viewModel.addHighlight(article, quote, note) },
+        availableFolders = availableFolders,
+        onAssignFolder = { folder -> viewModel.assignArticleFolder(article, folder) },
+        bottomContentPadding = 104.dp
     )
 }
 
@@ -123,6 +141,11 @@ fun ArticleDetailContent(
     isUpdatingArticle: Boolean = false,
     articleUpdateStatus: String? = null,
     onUpdateArticle: (() -> Unit)? = null,
+    onListenArticle: (() -> Unit)? = null,
+    onOpenAiAssistant: (() -> Unit)? = null,
+    onSaveHighlight: ((quote: String, note: String) -> Unit)? = null,
+    availableFolders: List<String> = listOf("General"),
+    onAssignFolder: ((String) -> Unit)? = null,
     bottomContentPadding: Dp = 18.dp
 ) {
     val context = LocalContext.current
@@ -134,6 +157,9 @@ fun ArticleDetailContent(
     val horizontalPad = deviceProfile.contentPadding
     val isNothing = designStyle == DesignStyle.NOTHING_OS
     val strings = AppStrings.of(LocalAppLanguage.current)
+    var showQuoteDialog by remember { mutableStateOf(false) }
+    var showFolderDialog by remember { mutableStateOf(false) }
+    var quoteSavedBanner by remember(article.id) { mutableStateOf(false) }
 
     val maxScroll = scrollState.maxValue
     val liveScrollProgress = if (maxScroll > 0) {
@@ -455,6 +481,143 @@ fun ArticleDetailContent(
                 )
             }
 
+            if (onListenArticle != null || onOpenAiAssistant != null || onSaveHighlight != null || onAssignFolder != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                val actionShape = RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onListenArticle != null) {
+                        Row(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(actionShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, actionShape)
+                                .clickable {
+                                    hapticEngine?.trigger(HapticCue.UI_TAP)
+                                    onListenArticle()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("detail_listen_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.GraphicEq,
+                                contentDescription = strings.listenModeLabel,
+                                tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = strings.listenModeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    if (onOpenAiAssistant != null) {
+                        Row(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(actionShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
+                                .border(
+                                    1.dp,
+                                    if (isNothing) SignalRed.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                                    actionShape
+                                )
+                                .clickable {
+                                    hapticEngine?.trigger(HapticCue.UI_TAP)
+                                    onOpenAiAssistant()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("detail_ai_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = strings.aiSummaryBtn,
+                                tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = strings.aiSummaryBtn,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    if (onSaveHighlight != null) {
+                        Row(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(actionShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, actionShape)
+                                .clickable {
+                                    hapticEngine?.trigger(HapticCue.UI_TAP)
+                                    showQuoteDialog = true
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("detail_quote_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatQuote,
+                                contentDescription = strings.saveQuoteBtn,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (quoteSavedBanner) strings.quoteSavedMsg else strings.saveQuoteBtn,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    if (onAssignFolder != null) {
+                        val folderLabel = if (article.folderName == "General") strings.folderGeneral else article.folderName
+                        Row(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(actionShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, actionShape)
+                                .clickable {
+                                    hapticEngine?.trigger(HapticCue.UI_TAP)
+                                    showFolderDialog = true
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("detail_folder_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FolderOpen,
+                                contentDescription = strings.folderSaveTo,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = folderLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
             // Editorial Image with Dither/Natural Treatment & Real Site Image Loading
@@ -570,5 +733,29 @@ fun ArticleDetailContent(
 
             Spacer(modifier = Modifier.height(bottomContentPadding))
         }
+    }
+
+    if (onSaveHighlight != null) {
+        SaveQuoteHighlightDialog(
+            visible = showQuoteDialog,
+            article = article,
+            isNothing = isNothing,
+            onSave = { quote, note ->
+                onSaveHighlight(quote, note)
+                quoteSavedBanner = true
+            },
+            onDismiss = { showQuoteDialog = false }
+        )
+    }
+
+    if (onAssignFolder != null) {
+        AssignFolderDialog(
+            visible = showFolderDialog,
+            currentFolder = article.folderName,
+            availableFolders = availableFolders,
+            isNothing = isNothing,
+            onSelectFolder = onAssignFolder,
+            onDismiss = { showFolderDialog = false }
+        )
     }
 }

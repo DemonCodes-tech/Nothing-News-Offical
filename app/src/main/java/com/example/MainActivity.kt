@@ -13,10 +13,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -50,6 +52,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.configureAppCheck
 import com.example.data.background.NewsSyncPermissions
 import com.example.data.local.AppDatabase
 import com.example.data.model.FeedTab
@@ -59,15 +62,21 @@ import com.example.localization.AppLanguageManager
 import com.example.localization.AppStrings
 import com.example.localization.LocalAppLanguage
 import com.example.localization.LocalSelectedAppLanguageOption
+import com.example.ai.AssistantUiState
 import com.example.ui.components.AmbientTouchBus
 import com.example.ui.components.BottomPillNavBar
+import com.example.ui.components.DailyBriefingDialog
 import com.example.ui.components.DotFieldBackground
 import com.example.ui.components.EasterEggOverlay
+import com.example.ui.components.ListenMiniPlayerBar
 import com.example.ui.components.LocalAmbientTouchBus
+import com.example.ui.components.ManageSourcesDialog
+import com.example.ui.components.MarinCosplayTriviaModal
 import com.example.ui.components.MarinNotificationPermissionOverlay
 import com.example.ui.components.MarinOriginStoryOverlay
 import com.example.ui.components.MaterialYouExpressiveBackground
 import com.example.ui.components.MaterialYouForegroundShapesOverlay
+import com.example.ui.components.StoryAiAssistantDialog
 import com.example.ui.components.TutorialDialog
 import com.example.ui.components.findActivity
 import com.example.ui.components.observeAmbientTouchPassThrough
@@ -92,6 +101,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         val database = AppDatabase.getDatabase(applicationContext)
@@ -170,6 +180,22 @@ fun NewsThingApp(viewModel: NewsViewModel) {
     val isUpgradingOldUser by viewModel.isUpgradingOldUser.collectAsStateWithLifecycle()
     val appLanguagePreference by viewModel.appLanguagePreference.collectAsStateWithLifecycle()
     val resolvedLanguage by viewModel.resolvedLanguage.collectAsStateWithLifecycle()
+    val ttsState by viewModel.ttsState.collectAsStateWithLifecycle()
+    val showDailyBriefing by viewModel.showDailyBriefing.collectAsStateWithLifecycle()
+    val dailyBriefingResult by viewModel.dailyBriefingResult.collectAsStateWithLifecycle()
+    val dailyBriefingStreamState by viewModel.dailyBriefingStreamState.collectAsStateWithLifecycle()
+    val isCloudAiEnabled by viewModel.isCloudAiEnabled.collectAsStateWithLifecycle()
+    val showStoryAiSheet by viewModel.showStoryAiSheet.collectAsStateWithLifecycle()
+    val storyAiArticle by viewModel.storyAiArticle.collectAsStateWithLifecycle()
+    val storySummaryState by viewModel.storySummaryState.collectAsStateWithLifecycle()
+    val storyQaMessages by viewModel.storyQaMessages.collectAsStateWithLifecycle()
+    val storyQaStreamState by viewModel.storyQaStreamState.collectAsStateWithLifecycle()
+    val showManageSourcesDialog by viewModel.showManageSourcesDialog.collectAsStateWithLifecycle()
+    val customFeeds by viewModel.customFeeds.collectAsStateWithLifecycle()
+    val mutedSources by viewModel.mutedSources.collectAsStateWithLifecycle()
+    val isTestingCustomFeed by viewModel.isTestingCustomFeed.collectAsStateWithLifecycle()
+    val customFeedStatus by viewModel.customFeedStatus.collectAsStateWithLifecycle()
+    val showMarinCosplayTrivia by viewModel.showMarinCosplayTrivia.collectAsStateWithLifecycle()
     val strings = AppStrings.of(resolvedLanguage)
 
     val isNothing = designStyle == DesignStyle.NOTHING_OS
@@ -425,20 +451,87 @@ fun NewsThingApp(viewModel: NewsViewModel) {
                     }
                 }
 
-                // Floating Pill Bottom Navigation Bar (Crown: My Feed | Planet: World)
-                if (currentScreen == AppScreen.FEED && !showTutorial && !isMarinOriginEasterEggVisible) {
-                    BottomPillNavBar(
-                        activeTab = activeFeedTab,
-                        isNothing = isNothing,
-                        onSelectTab = { tab: FeedTab -> viewModel.setActiveFeedTab(tab) },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                // Persistent Listen Mini-Player + Floating Pill Bottom Navigation Bar
+                if (!showTutorial && !isMarinOriginEasterEggVisible) {
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ListenMiniPlayerBar(
+                            playbackState = ttsState,
+                            isNothing = isNothing,
+                            onTogglePlayPause = { viewModel.togglePlayPauseTts() },
+                            onPrevious = { viewModel.previousTts() },
+                            onNext = { viewModel.nextTts() },
+                            onCycleRate = { viewModel.cycleTtsSpeechRate() },
+                            onStop = { viewModel.stopTts() },
+                            onOpenArticle = {
+                                ttsState.currentArticle?.let { viewModel.openArticle(it) }
+                            },
+                            modifier = if (currentScreen == AppScreen.FEED) Modifier else Modifier.navigationBarsPadding()
+                        )
+                        if (currentScreen == AppScreen.FEED) {
+                            BottomPillNavBar(
+                                activeTab = activeFeedTab,
+                                isNothing = isNothing,
+                                onSelectTab = { tab: FeedTab -> viewModel.setActiveFeedTab(tab) }
+                            )
+                        }
+                    }
                 }
 
                 // Subtle non-blocking foreground floating morphing shapes (Material You only)
                 if (!showTutorial && !isMarinOriginEasterEggVisible) {
                     MaterialYouForegroundShapesOverlay(activeScreen = currentScreen)
                 }
+
+                // Daily Briefing Modal
+                DailyBriefingDialog(
+                    visible = showDailyBriefing,
+                    briefingResult = dailyBriefingResult,
+                    cloudStreamState = dailyBriefingStreamState,
+                    isCloudAiEnabled = isCloudAiEnabled,
+                    isNothing = isNothing,
+                    onListenBriefing = { text ->
+                        viewModel.playDailyBriefingAudio(strings.briefingTitle, text)
+                    },
+                    onDismiss = { viewModel.dismissDailyBriefing() }
+                )
+
+                // Story Summary & Grounded Q&A Modal
+                StoryAiAssistantDialog(
+                    visible = showStoryAiSheet && storyAiArticle != null,
+                    articleTitle = storyAiArticle?.title.orEmpty(),
+                    summaryState = storySummaryState,
+                    qaMessages = storyQaMessages,
+                    qaStreamState = storyQaStreamState,
+                    isCloudAiEnabled = isCloudAiEnabled,
+                    isNothing = isNothing,
+                    onAskQuestion = { q -> viewModel.askStoryQuestion(q) },
+                    onRegenerateSummary = { viewModel.regenerateStorySummary() },
+                    onDismiss = { viewModel.dismissStoryAiAssistant() }
+                )
+
+                // Custom RSS Feeds & Source Muting Dialog
+                ManageSourcesDialog(
+                    visible = showManageSourcesDialog,
+                    customFeeds = customFeeds,
+                    mutedSources = mutedSources,
+                    isTestingCustomFeed = isTestingCustomFeed,
+                    customFeedStatus = customFeedStatus,
+                    isNothing = isNothing,
+                    onAddCustomFeed = { name, url -> viewModel.addCustomFeed(name, url) },
+                    onRemoveCustomFeed = { id -> viewModel.removeCustomFeed(id) },
+                    onToggleMuteSource = { key -> viewModel.toggleMuteSource(key) },
+                    onDismiss = { viewModel.dismissManageSourcesDialog() }
+                )
+
+                // Marin Cosplay & Tailor Studio Trivia Secret #2
+                MarinCosplayTriviaModal(
+                    visible = showMarinCosplayTrivia,
+                    isNothing = isNothing,
+                    onDismiss = { viewModel.dismissMarinCosplayTrivia() }
+                )
 
                 // Full-Screen Secret "Codename: Marin" Origin Story Easter Egg
                 MarinOriginStoryOverlay(

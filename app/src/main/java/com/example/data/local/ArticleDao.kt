@@ -62,4 +62,28 @@ interface ArticleDao {
 
     @Query("DELETE FROM saved_articles")
     suspend fun deleteAllSaved()
+
+    @Query("UPDATE saved_articles SET folderName = :folderName WHERE id = :id")
+    suspend fun updateFolder(id: String, folderName: String)
+
+    @Query("SELECT * FROM article_highlights ORDER BY createdAt DESC")
+    fun getAllHighlights(): Flow<List<ArticleHighlightEntity>>
+
+    @Query("SELECT * FROM article_highlights WHERE articleId = :articleId ORDER BY createdAt DESC")
+    fun getHighlightsForArticle(articleId: String): Flow<List<ArticleHighlightEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHighlight(highlight: ArticleHighlightEntity)
+
+    @Query("DELETE FROM article_highlights WHERE id = :id")
+    suspend fun deleteHighlightById(id: String)
+
+    @Query("SELECT * FROM reading_activity ORDER BY dateKey DESC")
+    fun getAllReadingActivity(): Flow<List<ReadingActivityEntity>>
+
+    @Query("SELECT * FROM reading_activity WHERE dateKey = :dateKey")
+    suspend fun getReadingActivityByDate(dateKey: String): ReadingActivityEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertReadingActivity(entry: ReadingActivityEntity)
 }

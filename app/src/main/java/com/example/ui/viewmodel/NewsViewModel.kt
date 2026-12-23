@@ -3,7 +3,17 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.ai.AssistantUiState
+import com.example.ai.DailyBriefingResult
+import com.example.ai.GeminiNewsAssistant
+import com.example.ai.OnDeviceNewsAssistant
+import com.example.ai.StoryQaMessage
+import com.example.audio.NewsTtsPlayer
+import com.example.audio.TtsPlaybackState
 import com.example.data.background.BackgroundSyncManager
+import com.example.data.local.ArticleHighlightEntity
+import com.example.data.local.FeedSourcePreferences
+import com.example.data.local.ReadingActivityEntity
 import com.example.data.model.AlignmentMode
 import com.example.data.model.BackgroundSyncPreferences
 import com.example.data.model.FeedTab
@@ -12,18 +22,24 @@ import com.example.data.model.NewsPersonalizationEngine
 import com.example.data.model.PersonalizationCatalog
 import com.example.data.model.UserFeedProfile
 import com.example.data.notifications.NewsNotificationHelper
+import com.example.data.remote.CustomRssFeed
 import com.example.data.repository.NewsRepository
 import com.example.localization.AppLanguageManager
 import com.example.localization.AppLanguageOption
 import com.example.localization.AppStrings
+import com.example.ui.components.MarinMood
 import com.example.ui.theme.DesignStyle
+import com.example.widget.NewsThingWidgetProvider
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class NotificationPreferences(
     val naturalDisasters: Boolean = true,
@@ -218,8 +234,98 @@ class NewsViewModel(
     val savedSearchQuery: StateFlow<String> = _savedSearchQuery.asStateFlow()
 
     private var pendingNotificationArticleId: String? = null
-    private var progressUpdateJob: kotlinx.coroutines.Job? = null
-    private var articleUpdateJob: kotlinx.coroutines.Job? = null
+    private var progressUpdateJob: Job? = null
+    private var articleUpdateJob: Job? = null
+    private var dailyBriefingJob: Job? = null
+    private var storyAiJob: Job? = null
+    private var storyQaJob: Job? = null
+
+    private val recordedReadArticleIds = mutableSetOf<String>()
+    private val recordedListenedArticleIds = mutableSetOf<String>()
+
+    // --- Custom RSS Feeds & Source Muting ---
+    private val _customFeeds = MutableStateFlow(FeedSourcePreferences.loadCustomFeeds(prefs))
+    val customFeeds: StateFlow<List<CustomRssFeed>> = _customFeeds.asStateFlow()
+
+    private val _mutedSources = MutableStateFlow(FeedSourcePreferences.loadMutedSources(prefs))
+    val mutedSources: StateFlow<Set<String>> = _mutedSources.asStateFlow()
+
+    private val _showManageSourcesDialog = MutableStateFlow(false)
+    val showManageSourcesDialog: StateFlow<Boolean> = _showManageSourcesDialog.asStateFlow()
+
+    private val _isTestingCustomFeed = MutableStateFlow(false)
+    val isTestingCustomFeed: StateFlow<Boolean> = _isTestingCustomFeed.asStateFlow()
+
+    private val _customFeedStatus = MutableStateFlow<String?>(null)
+    val customFeedStatus: StateFlow<String?> = _customFeedStatus.asStateFlow()
+
+    // --- Optional Cloud Gemini AI Toggle & Daily Briefing / Story AI ---
+    private val geminiAssistant = GeminiNewsAssistant()
+
+    private val _isCloudAiEnabled = MutableStateFlow(FeedSourcePreferences.isCloudAiEnabled(prefs))
+    val isCloudAiEnabled: StateFlow<Boolean> = _isCloudAiEnabled.asStateFlow()
+
+    private val _showDailyBriefing = MutableStateFlow(false)
+    val showDailyBriefing: StateFlow<Boolean> = _showDailyBriefing.asStateFlow()
+
+    private val _dailyBriefingResult = MutableStateFlow<DailyBriefingResult?>(null)
+    val dailyBriefingResult: StateFlow<DailyBriefingResult?> = _dailyBriefingResult.asStateFlow()
+
+    private val _dailyBriefingStreamState = MutableStateFlow<AssistantUiState>(AssistantUiState.Idle)
+    val dailyBriefingStreamState: StateFlow<AssistantUiState> = _dailyBriefingStreamState.asStateFlow()
+
+    private val _showStoryAiSheet = MutableStateFlow(false)
+    val showStoryAiSheet: StateFlow<Boolean> = _showStoryAiSheet.asStateFlow()
+
+    private val _storyAiArticle = MutableStateFlow<NewsArticle?>(null)
+    val storyAiArticle: StateFlow<NewsArticle?> = _storyAiArticle.asStateFlow()
+
+    private val _storySummaryState = MutableStateFlow<AssistantUiState>(AssistantUiState.Idle)
+    val storySummaryState: StateFlow<AssistantUiState> = _storySummaryState.asStateFlow()
+
+    private val _storyQaMessages = MutableStateFlow<List<StoryQaMessage>>(emptyList())
+    val storyQaMessages: StateFlow<List<StoryQaMessage>> = _storyQaMessages.asStateFlow()
+
+    private val _storyQaStreamState = MutableStateFlow<AssistantUiState>(AssistantUiState.Idle)
+    val storyQaStreamState: StateFlow<AssistantUiState> = _storyQaStreamState.asStateFlow()
+
+    // --- Hands-Free Listen Mode (Android TTS) ---
+    private val _ttsSpeechRate = MutableStateFlow(FeedSourcePreferences.loadTtsSpeechRate(prefs))
+    val ttsSpeechRate: StateFlow<Float> = _ttsSpeechRate.asStateFlow()
+
+    private val ttsPlayer = NewsTtsPlayer(
+        context = context,
+        coroutineScope = viewModelScope,
+        initialRate = _ttsSpeechRate.value,
+        onArticleStartedOrHeard = { article -> recordArticleListened(article) }
+    )
+    val ttsState: StateFlow<TtsPlaybackState> = ttsPlayer.state
+
+    // --- Saved Library Folders, Quote Highlights & Reading Stats ---
+    private val _selectedSavedFolder = MutableStateFlow<String?>(null)
+    val selectedSavedFolder: StateFlow<String?> = _selectedSavedFolder.asStateFlow()
+
+    val allHighlights: StateFlow<List<ArticleHighlightEntity>> = repository.allHighlights.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val readingActivity: StateFlow<List<ReadingActivityEntity>> = repository.readingActivity.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    // --- Marin Moods & Secret #2 Cosplay Trivia ---
+    private val _marinMood = MutableStateFlow(
+        MarinMood.entries.find { it.code == prefs?.getString("marin_mood_code", null) }
+            ?: MarinMood.BRIEFING_ANCHOR
+    )
+    val marinMood: StateFlow<MarinMood> = _marinMood.asStateFlow()
+
+    private val _showMarinCosplayTrivia = MutableStateFlow(false)
+    val showMarinCosplayTrivia: StateFlow<Boolean> = _showMarinCosplayTrivia.asStateFlow()
 
     private val _isUpdatingArticle = MutableStateFlow(false)
     val isUpdatingArticle: StateFlow<Boolean> = _isUpdatingArticle.asStateFlow()
@@ -233,6 +339,8 @@ class NewsViewModel(
 
     init {
         repository.setLanguage(_resolvedLanguage.value)
+        repository.applyMutedSources(_mutedSources.value)
+        ttsPlayer.setLanguage(_resolvedLanguage.value)
         context?.let { ctx ->
             NewsNotificationHelper.ensureNotificationChannels(ctx)
             if (_backgroundSyncPreferences.value.workManagerEnabled) {
@@ -245,7 +353,8 @@ class NewsViewModel(
 
         // Start hourly automatic sync loop with real news outlets
         viewModelScope.launch {
-            val initialArticles = repository.refresh()
+            val initialArticles = repository.refresh(_customFeeds.value, _mutedSources.value)
+            NewsThingWidgetProvider.saveTopStorySnapshot(context, initialArticles.firstOrNull())
             pendingNotificationArticleId?.let { pendingId ->
                 val resolved = initialArticles.find { it.id == pendingId }
                 if (resolved != null) {
@@ -270,7 +379,8 @@ class NewsViewModel(
                 val currentSec = _hourlyCountdownSeconds.value
                 if (currentSec <= 1) {
                     _hourlyCountdownSeconds.value = 3600
-                    val updated = repository.refresh()
+                    val updated = repository.refresh(_customFeeds.value, _mutedSources.value)
+                    NewsThingWidgetProvider.saveTopStorySnapshot(context, updated.firstOrNull())
                     context?.let { ctx ->
                         NewsNotificationHelper.dispatchAlertsForArticles(
                             ctx,
@@ -297,15 +407,32 @@ class NewsViewModel(
         initialValue = emptyList()
     )
 
+    val availableFolders: StateFlow<List<String>> = savedArticles
+        .map { articles ->
+            val dynamic = articles.map { it.folderName.trim().ifBlank { "General" } }.distinct()
+            (listOf("General") + dynamic.filter { it != "General" }).distinct()
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = listOf("General")
+        )
+
     val filteredSavedArticles: StateFlow<List<NewsArticle>> = combine(
         savedArticles,
-        _savedSearchQuery
-    ) { saved, query ->
-        if (query.isBlank()) {
+        _savedSearchQuery,
+        _selectedSavedFolder
+    ) { saved, query, selectedFolder ->
+        val folderFiltered = if (selectedFolder.isNullOrBlank()) {
             saved
         } else {
+            saved.filter { it.folderName.equals(selectedFolder, ignoreCase = true) }
+        }
+        if (query.isBlank()) {
+            folderFiltered
+        } else {
             val q = query.trim()
-            saved.filter { article ->
+            folderFiltered.filter { article ->
                 article.title.contains(q, ignoreCase = true) ||
                     article.summary.contains(q, ignoreCase = true) ||
                     article.source.contains(q, ignoreCase = true) ||
@@ -429,9 +556,11 @@ class NewsViewModel(
         val resolved = AppLanguageManager.resolveEffective(option)
         _resolvedLanguage.value = resolved
         repository.setLanguage(resolved)
+        ttsPlayer.setLanguage(resolved)
         context?.let { ctx ->
             NewsNotificationHelper.ensureNotificationChannels(ctx)
         }
+        NewsThingWidgetProvider.updateAllWidgets(context)
         viewModelScope.launch {
             repository.translateLiveArticlesForCurrentLanguage()
             val viewing = _activeArticle.value
@@ -442,10 +571,13 @@ class NewsViewModel(
                     val saved = savedArticleIds.value.contains(updatedViewing.id) || viewing.isSaved
                     _activeArticle.value = updatedViewing.copy(
                         isSaved = saved,
-                        readingProgress = maxOf(viewing.readingProgress, updatedViewing.readingProgress)
+                        readingProgress = maxOf(viewing.readingProgress, updatedViewing.readingProgress),
+                        folderName = updatedViewing.folderName
                     )
                 }
             }
+            val topStory = filteredFeedArticles.value.firstOrNull() ?: repository.findArticleById(viewing?.id ?: "")
+            NewsThingWidgetProvider.saveTopStorySnapshot(context, topStory)
         }
     }
 
@@ -591,6 +723,7 @@ class NewsViewModel(
         _activeArticle.value = article
         _currentScreen.value = AppScreen.DETAIL
         _articleUpdateStatus.value = article.lastUpdatedString
+        recordArticleRead(article.id, article.readTimeMinutes.coerceIn(1, 5))
         if (!article.isFullArticleLoaded && !article.sourceUrl.isNullOrBlank()) {
             refreshActiveArticle(force = false)
         }
@@ -615,7 +748,8 @@ class NewsViewModel(
                     val keptProgress = maxOf(current?.readingProgress ?: target.readingProgress, refreshed.readingProgress)
                     _activeArticle.value = refreshed.copy(
                         isSaved = isSaved,
-                        readingProgress = keptProgress
+                        readingProgress = keptProgress,
+                        folderName = current?.folderName ?: refreshed.folderName
                     )
                     _articleUpdateStatus.value = refreshed.lastUpdatedString ?: strings.fullStoryReady
                 }
@@ -626,7 +760,19 @@ class NewsViewModel(
     }
 
     fun handleNotificationIntent(intent: android.content.Intent?) {
-        val articleId = intent?.getStringExtra(NewsNotificationHelper.EXTRA_ARTICLE_ID)
+        if (intent == null) return
+        if (intent.getBooleanExtra(NewsThingWidgetProvider.EXTRA_OPEN_BRIEFING, false)) {
+            _showTutorial.value = false
+            openDailyBriefing()
+            return
+        }
+        if (intent.getBooleanExtra(NewsThingWidgetProvider.EXTRA_START_LISTEN, false)) {
+            _showTutorial.value = false
+            val pool = filteredFeedArticles.value.ifEmpty { NewsRepository.getBaselineArticles() }
+            playFeedQueue(pool, 0)
+            return
+        }
+        val articleId = intent.getStringExtra(NewsNotificationHelper.EXTRA_ARTICLE_ID)
             ?.takeIf { it.isNotBlank() } ?: return
         val fallbackArticle = NewsNotificationHelper.extractArticleFromIntent(intent)
         openArticleById(articleId, fallbackArticle)
@@ -720,6 +866,7 @@ class NewsViewModel(
     fun setDesignStyle(style: DesignStyle) {
         _designStyle.value = style
         prefs?.edit()?.putString("design_style", style.name)?.apply()
+        NewsThingWidgetProvider.updateAllWidgets(context)
     }
 
     fun toggleNotification(type: String) {
@@ -747,11 +894,13 @@ class NewsViewModel(
         val next = !_isDarkMode.value
         _isDarkMode.value = next
         prefs?.edit()?.putBoolean("dark_mode", next)?.apply()
+        NewsThingWidgetProvider.updateAllWidgets(context)
     }
 
     fun refreshFeed(notifyIfAllowed: Boolean = true) {
         viewModelScope.launch {
-            val articles = repository.refresh()
+            val articles = repository.refresh(_customFeeds.value, _mutedSources.value)
+            NewsThingWidgetProvider.saveTopStorySnapshot(context, articles.firstOrNull())
             if (notifyIfAllowed) {
                 context?.let { ctx ->
                     NewsNotificationHelper.dispatchAlertsForArticles(
@@ -905,6 +1054,294 @@ class NewsViewModel(
     fun triggerManualSync() {
         _hourlyCountdownSeconds.value = 3600
         refreshFeed()
+    }
+
+    // --- Custom RSS Feeds & Muted Outlets ---
+    fun openManageSourcesDialog() {
+        _customFeedStatus.value = null
+        _showManageSourcesDialog.value = true
+    }
+
+    fun dismissManageSourcesDialog() {
+        _showManageSourcesDialog.value = false
+    }
+
+    fun addCustomFeed(name: String, url: String) {
+        val strings = AppStrings.of(_resolvedLanguage.value)
+        val cleanUrl = url.trim()
+        val cleanName = name.trim().ifBlank { "Custom Wire" }
+        if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
+            _customFeedStatus.value = strings.customRssInvalidError
+            return
+        }
+        viewModelScope.launch {
+            _isTestingCustomFeed.value = true
+            _customFeedStatus.value = strings.customRssTesting
+            val validation = repository.validateFeedUrl(cleanUrl)
+            _isTestingCustomFeed.value = false
+            validation.onSuccess { count ->
+                val newFeed = CustomRssFeed(
+                    id = UUID.randomUUID().toString(),
+                    name = cleanName,
+                    url = cleanUrl
+                )
+                val updated = _customFeeds.value + newFeed
+                _customFeeds.value = updated
+                FeedSourcePreferences.saveCustomFeeds(prefs, updated)
+                _customFeedStatus.value = strings.customRssAddedFmt.format(count)
+                refreshFeed(notifyIfAllowed = false)
+            }.onFailure {
+                _customFeedStatus.value = strings.customRssInvalidError
+            }
+        }
+    }
+
+    fun removeCustomFeed(id: String) {
+        val updated = _customFeeds.value.filterNot { it.id == id }
+        _customFeeds.value = updated
+        FeedSourcePreferences.saveCustomFeeds(prefs, updated)
+        refreshFeed(notifyIfAllowed = false)
+    }
+
+    fun toggleMuteSource(sourceKey: String) {
+        val current = _mutedSources.value.toMutableSet()
+        val existingMatch = current.firstOrNull { it.equals(sourceKey, ignoreCase = true) }
+        if (existingMatch != null) {
+            current.remove(existingMatch)
+        } else {
+            current.add(sourceKey)
+        }
+        _mutedSources.value = current
+        FeedSourcePreferences.saveMutedSources(prefs, current)
+        repository.applyMutedSources(current)
+        NewsThingWidgetProvider.saveTopStorySnapshot(context, filteredFeedArticles.value.firstOrNull())
+    }
+
+    // --- Cloud Gemini AI Opt-In & Daily Briefing / Story Q&A ---
+    fun setCloudAiEnabled(enabled: Boolean) {
+        _isCloudAiEnabled.value = enabled
+        FeedSourcePreferences.setCloudAiEnabled(prefs, enabled)
+    }
+
+    fun toggleCloudAi() {
+        setCloudAiEnabled(!_isCloudAiEnabled.value)
+    }
+
+    fun openDailyBriefing() {
+        dailyBriefingJob?.cancel()
+        val lang = _resolvedLanguage.value
+        val pool = filteredFeedArticles.value.ifEmpty { NewsRepository.getBaselineArticles() }
+        val localResult = OnDeviceNewsAssistant.buildLocalDailyBriefing(pool, lang)
+        _dailyBriefingResult.value = localResult
+        _showDailyBriefing.value = true
+
+        if (_isCloudAiEnabled.value) {
+            _dailyBriefingStreamState.value = AssistantUiState.Loading
+            dailyBriefingJob = viewModelScope.launch {
+                geminiAssistant.streamDailyBriefing(pool, lang).collect { state ->
+                    _dailyBriefingStreamState.value = state
+                }
+            }
+        } else {
+            _dailyBriefingStreamState.value = AssistantUiState.Idle
+        }
+    }
+
+    fun dismissDailyBriefing() {
+        dailyBriefingJob?.cancel()
+        _showDailyBriefing.value = false
+    }
+
+    fun openStoryAiAssistant(article: NewsArticle) {
+        storyAiJob?.cancel()
+        storyQaJob?.cancel()
+        val previousId = _storyAiArticle.value?.id
+        _storyAiArticle.value = article
+        if (previousId != article.id) {
+            _storyQaMessages.value = emptyList()
+        }
+        _storyQaStreamState.value = AssistantUiState.Idle
+        _showStoryAiSheet.value = true
+        generateStorySummaryFor(article)
+    }
+
+    fun regenerateStorySummary() {
+        val article = _storyAiArticle.value ?: return
+        generateStorySummaryFor(article)
+    }
+
+    private fun generateStorySummaryFor(article: NewsArticle) {
+        storyAiJob?.cancel()
+        val lang = _resolvedLanguage.value
+        val localSummary = OnDeviceNewsAssistant.summarizeArticle(article, lang)
+        if (_isCloudAiEnabled.value) {
+            _storySummaryState.value = AssistantUiState.Loading
+            storyAiJob = viewModelScope.launch {
+                geminiAssistant.streamArticleSummary(article, lang).collect { state ->
+                    _storySummaryState.value = state
+                }
+            }
+        } else {
+            _storySummaryState.value = AssistantUiState.Success(localSummary, isCloudAi = false)
+        }
+    }
+
+    fun askStoryQuestion(question: String) {
+        val clean = question.trim()
+        val article = _storyAiArticle.value ?: return
+        if (clean.isBlank()) return
+
+        _storyQaMessages.value = _storyQaMessages.value + StoryQaMessage(
+            id = UUID.randomUUID().toString(),
+            isUser = true,
+            text = clean,
+            isCloudAi = false
+        )
+
+        val lang = _resolvedLanguage.value
+        if (_isCloudAiEnabled.value) {
+            storyQaJob?.cancel()
+            _storyQaStreamState.value = AssistantUiState.Loading
+            storyQaJob = viewModelScope.launch {
+                geminiAssistant.streamStoryQuestion(article, clean, lang).collect { state ->
+                    when (state) {
+                        is AssistantUiState.Success -> {
+                            _storyQaMessages.value = _storyQaMessages.value + StoryQaMessage(
+                                id = UUID.randomUUID().toString(),
+                                isUser = false,
+                                text = state.text,
+                                isCloudAi = true
+                            )
+                            _storyQaStreamState.value = AssistantUiState.Idle
+                        }
+                        else -> _storyQaStreamState.value = state
+                    }
+                }
+            }
+        } else {
+            val answer = OnDeviceNewsAssistant.answerQuestion(article, clean, lang)
+            _storyQaMessages.value = _storyQaMessages.value + StoryQaMessage(
+                id = UUID.randomUUID().toString(),
+                isUser = false,
+                text = answer,
+                isCloudAi = false
+            )
+            _storyQaStreamState.value = AssistantUiState.Idle
+        }
+    }
+
+    fun dismissStoryAiAssistant() {
+        storyAiJob?.cancel()
+        storyQaJob?.cancel()
+        _showStoryAiSheet.value = false
+    }
+
+    // --- Hands-Free Listen Mode (Android Text-to-Speech) ---
+    fun playArticle(article: NewsArticle, startParagraphIndex: Int = 0) {
+        ttsPlayer.playSingleArticle(article, _resolvedLanguage.value, startParagraphIndex)
+    }
+
+    fun playFeedQueue(articles: List<NewsArticle> = filteredFeedArticles.value, startIndex: Int = 0) {
+        val pool = if (articles.isEmpty()) filteredFeedArticles.value else articles
+        if (pool.isNotEmpty()) {
+            ttsPlayer.playQueue(pool, startIndex, _resolvedLanguage.value)
+        }
+    }
+
+    fun playDailyBriefingAudio(title: String, body: String) {
+        ttsPlayer.speakBriefing(title, body, _resolvedLanguage.value)
+    }
+
+    fun togglePlayPauseTts() = ttsPlayer.togglePlayPause()
+
+    fun nextTts() = ttsPlayer.next()
+
+    fun previousTts() = ttsPlayer.previous()
+
+    fun stopTts() = ttsPlayer.stop()
+
+    fun setTtsSpeechRate(rate: Float) {
+        val clamped = rate.coerceIn(0.85f, 1.5f)
+        _ttsSpeechRate.value = clamped
+        FeedSourcePreferences.saveTtsSpeechRate(prefs, clamped)
+        ttsPlayer.setSpeechRate(clamped)
+    }
+
+    fun cycleTtsSpeechRate() {
+        val rates = NewsTtsPlayer.SPEECH_RATES
+        val currentIdx = rates.indexOfFirst { kotlin.math.abs(it - _ttsSpeechRate.value) < 0.05f }
+        val next = rates[(currentIdx + 1).coerceAtLeast(0) % rates.size]
+        setTtsSpeechRate(next)
+    }
+
+    // --- Reading Folders, Quote Highlights & Reading Stats ---
+    fun setSelectedSavedFolder(folder: String?) {
+        _selectedSavedFolder.value = folder
+    }
+
+    fun assignArticleFolder(article: NewsArticle, folderName: String) {
+        val clean = folderName.trim().ifBlank { "General" }
+        viewModelScope.launch {
+            repository.updateArticleFolder(article, clean)
+            if (_activeArticle.value?.id == article.id) {
+                _activeArticle.value = _activeArticle.value?.copy(isSaved = true, folderName = clean)
+            }
+        }
+    }
+
+    fun addHighlight(article: NewsArticle, quoteText: String, note: String = "") {
+        viewModelScope.launch {
+            repository.addHighlight(article, quoteText, note)
+        }
+    }
+
+    fun deleteHighlight(id: String) {
+        viewModelScope.launch {
+            repository.deleteHighlight(id)
+        }
+    }
+
+    fun recordArticleRead(articleId: String, minutesDelta: Int = 1) {
+        if (!recordedReadArticleIds.add(articleId)) return
+        viewModelScope.launch {
+            repository.recordReadingSession(
+                minutesDelta = minutesDelta.coerceIn(1, 10),
+                articlesDelta = 1,
+                listenedDelta = 0
+            )
+        }
+    }
+
+    private fun recordArticleListened(article: NewsArticle) {
+        if (!recordedListenedArticleIds.add(article.id)) return
+        viewModelScope.launch {
+            repository.recordReadingSession(
+                minutesDelta = 1,
+                articlesDelta = 0,
+                listenedDelta = 1
+            )
+        }
+    }
+
+    // --- Marin Moods & Secret #2 Cosplay Trivia ---
+    fun cycleMarinMood() {
+        val moods = MarinMood.entries
+        val next = moods[(moods.indexOf(_marinMood.value) + 1) % moods.size]
+        _marinMood.value = next
+        prefs?.edit()?.putString("marin_mood_code", next.code)?.apply()
+    }
+
+    fun openMarinCosplayTrivia() {
+        _showMarinCosplayTrivia.value = true
+    }
+
+    fun dismissMarinCosplayTrivia() {
+        _showMarinCosplayTrivia.value = false
+    }
+
+    override fun onCleared() {
+        ttsPlayer.shutdown()
+        super.onCleared()
     }
 }
 

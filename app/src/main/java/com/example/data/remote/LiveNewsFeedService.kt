@@ -12,6 +12,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.util.concurrent.TimeUnit
@@ -20,40 +22,36 @@ class LiveNewsFeedService {
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(6, TimeUnit.SECONDS)
+        .followRedirects(true)
         .build()
 
-    // Core real international news feeds across key broadcasters (HTTPS enforced)
-    private val priorityFeeds = listOf(
-        Triple("UN News Global Wire", "UN", "https://news.un.org/feed/subscribe/en/news/all/rss.xml"),
-        Triple("BBC News", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
-        Triple("Al Jazeera English", "AJE", "https://www.aljazeera.com/xml/rss/all.xml"),
-        Triple("DW (Deutsche Welle)", "DW", "https://rss.dw.com/rdf/rss-en-world"),
-        Triple("France 24", "F24", "https://www.france24.com/en/rss"),
-        Triple("CNN International", "CNN", "https://rss.cnn.com/rss/edition_world.rss"),
-        Triple("Sky News", "SKY", "https://feeds.skynews.com/feeds/rss/world.xml"),
-        Triple("NPR International Desk", "NPR", "https://feeds.npr.org/1004/rss.xml"),
-        Triple("BBC Sport", "BBC", "https://feeds.bbci.co.uk/sport/rss.xml"),
-        Triple("BBC Technology", "BBC", "https://feeds.bbci.co.uk/news/technology/rss.xml"),
-        Triple("NPR Technology", "NPR", "https://feeds.npr.org/1019/rss.xml"),
-        Triple("BBC Science & Environment", "BBC", "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml")
-    )
-
-    suspend fun fetchRealNewsOutlets(): List<NewsArticle> = withContext(Dispatchers.IO) {
-        coroutineScope {
-            priorityFeeds.map { (outletName, outletCode, feedUrl) ->
+    suspend fun fetchRealNewsOutlets(
+        language: AppLanguageOption = AppLanguageOption.ENGLISH,
+        customFeeds: List<CustomRssFeed> = emptyList(),
+        mutedSources: Set<String> = emptySet()
+    ): List<NewsArticle> = withContext(Dispatchers.IO) {
+        val activeFeeds = RssSourceCatalog.feedsFor(language, customFeeds, mutedSources)
+        val rawArticles = coroutineScope {
+            activeFeeds.map { spec ->
                 async {
                     try {
                         val request = Request.Builder()
-                            .url(feedUrl)
-                            .header("User-Agent", "NewsThingFactAuditor/2.2 (Android; Neutral; Non-Commercial)")
+                            .url(spec.feedUrl)
+                            .header("User-Agent", "NewsThingFactAuditor/2.3 (Android; Neutral; Non-Commercial)")
                             .build()
 
                         httpClient.newCall(request).execute().use { response ->
                             if (response.isSuccessful) {
                                 val xmlBody = response.body?.string()
                                 if (!xmlBody.isNullOrBlank()) {
-                                    parseRssFeed(xmlBody, outletName, outletCode).take(3)
+                                    parseRssFeed(
+                                        xml = xmlBody,
+                                        outletName = spec.outletName,
+                                        outletCode = spec.outletCode,
+                                        sourceLanguageCode = spec.languageCode,
+                                        categoryHint = spec.categoryHint
+                                    ).take(4)
                                 } else {
                                     emptyList()
                                 }
@@ -67,9 +65,55 @@ class LiveNewsFeedService {
                 }
             }.awaitAll().flatten().distinctBy { it.id }
         }
+
+        // Prioritize native/custom feeds first so StoryClusterer keeps authentic local primary headlines when clustering
+        val prioritized = rawArticles.sortedBy { article ->
+            if (article.sourceLanguageCode != "en") 0 else 1
+        }
+        StoryClusterer.clusterAndEnrich(prioritized)
     }
 
-    internal fun parseRssFeed(xml: String, outletName: String, outletCode: String): List<NewsArticle> {
+    suspend fun validateAndTestFeed(rawUrl: String): Result<Int> = withContext(Dispatchers.IO) {
+        val normalized = normalizeHttpsUrl(rawUrl)
+            ?: return@withContext Result.failure(IllegalArgumentException("Empty URL"))
+        if (!normalized.startsWith("https://", ignoreCase = true)) {
+            return@withContext Result.failure(IllegalArgumentException("Must be a valid http/https RSS/Atom URL"))
+        }
+        return@withContext try {
+            val request = Request.Builder()
+                .url(normalized)
+                .header("User-Agent", "NewsThingFactAuditor/2.3 (Android; Neutral; Non-Commercial)")
+                .build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Result.failure(IllegalStateException("HTTP ${response.code}"))
+                } else {
+                    val xmlBody = response.body?.string().orEmpty()
+                    val parsed = parseRssFeed(
+                        xml = xmlBody,
+                        outletName = "Custom Wire",
+                        outletCode = "RSS",
+                        sourceLanguageCode = "custom"
+                    )
+                    if (parsed.isEmpty()) {
+                        Result.failure(IllegalStateException("No RSS/Atom stories detected"))
+                    } else {
+                        Result.success(parsed.size)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    internal fun parseRssFeed(
+        xml: String,
+        outletName: String,
+        outletCode: String,
+        sourceLanguageCode: String = "en",
+        categoryHint: String = "GLOBAL"
+    ): List<NewsArticle> {
         val articles = mutableListOf<NewsArticle>()
         try {
             val parser = Xml.newPullParser()
@@ -134,19 +178,28 @@ class LiveNewsFeedService {
                                 "enclosure" -> {
                                     val type = parser.getAttributeValue(null, "type") ?: ""
                                     val url = parser.getAttributeValue(null, "url")
-                                    if (url != null && (type.startsWith("image") || url.endsWith(".jpg") || url.endsWith(".png") || url.endsWith(".webp") || url.endsWith(".jpeg"))) {
-                                        currentImageUrl = normalizeHttpsUrl(url)
+                                    if (url != null && (type.startsWith("image") || hasImageExtension(url))) {
+                                        val candidate = normalizeHttpsUrl(url)
+                                        if (isValidEditorialImageUrl(candidate)) {
+                                            currentImageUrl = candidate
+                                        }
                                     }
                                 }
                                 "media:content", "content" -> {
                                     val medium = parser.getAttributeValue(null, "medium") ?: ""
                                     val url = parser.getAttributeValue(null, "url")
                                     if (url != null) {
-                                        if (medium.equals("image", ignoreCase = true) || url.contains("image") || url.endsWith(".jpg") || url.endsWith(".png") || url.endsWith(".webp")) {
-                                            currentImageUrl = normalizeHttpsUrl(url)
+                                        if (medium.equals("image", ignoreCase = true) || hasImageExtension(url) || url.contains("image", true)) {
+                                            val candidate = normalizeHttpsUrl(url)
+                                            if (isValidEditorialImageUrl(candidate)) {
+                                                currentImageUrl = candidate
+                                            }
                                         }
                                     } else if (tagName.equals("content", ignoreCase = true)) {
                                         val rawBody = parser.nextText()
+                                        if (currentImageUrl == null) {
+                                            currentImageUrl = extractImageUrlFromHtml(rawBody)
+                                        }
                                         if (rawBody.length > currentContentHtml.length) {
                                             currentContentHtml = rawBody
                                         }
@@ -155,7 +208,10 @@ class LiveNewsFeedService {
                                 "media:thumbnail", "thumbnail" -> {
                                     val url = parser.getAttributeValue(null, "url")
                                     if (url != null && currentImageUrl == null) {
-                                        currentImageUrl = normalizeHttpsUrl(url)
+                                        val candidate = normalizeHttpsUrl(url)
+                                        if (isValidEditorialImageUrl(candidate)) {
+                                            currentImageUrl = candidate
+                                        }
                                     }
                                 }
                             }
@@ -174,7 +230,9 @@ class LiveNewsFeedService {
                                     outletName = outletName,
                                     outletCode = outletCode,
                                     sourceUrl = currentLink,
-                                    imageUrl = currentImageUrl
+                                    imageUrl = currentImageUrl,
+                                    sourceLanguageCode = sourceLanguageCode,
+                                    categoryHint = categoryHint
                                 )
                                 articles.add(article)
                             }
@@ -205,7 +263,7 @@ class LiveNewsFeedService {
         return@withContext try {
             val request = Request.Builder()
                 .url(targetUrl)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) NewsThingFactAuditor/2.2")
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) NewsThingFactAuditor/2.3")
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 .build()
 
@@ -236,15 +294,36 @@ class LiveNewsFeedService {
         language: AppLanguageOption = AppLanguageOption.ENGLISH
     ): NewsArticle {
         val strings = AppStrings.of(language)
-        val ogImage = extractMetaContent(html, "og:image")
-            ?: extractMetaContent(html, "twitter:image")
-        val resolvedImageUrl = baseArticle.imageUrl ?: ogImage?.let { normalizeHttpsUrl(it) }
+        val jsonLd = extractJsonLdMetadata(html)
 
-        val metaDesc = extractMetaContent(html, "og:description")
+        val ogImage = extractMetaContent(html, "og:image")
+            ?: extractMetaContent(html, "twitter:image:src")
+            ?: extractMetaContent(html, "twitter:image")
+        val articleBodyImg = extractHighResArticleImage(html)
+        val resolvedImageUrl = listOfNotNull(
+            baseArticle.imageUrl?.takeIf { isValidEditorialImageUrl(it) },
+            ogImage?.let { normalizeHttpsUrl(it) }?.takeIf { isValidEditorialImageUrl(it) },
+            jsonLd.imageUrl?.let { normalizeHttpsUrl(it) }?.takeIf { isValidEditorialImageUrl(it) },
+            articleBodyImg?.takeIf { isValidEditorialImageUrl(it) }
+        ).firstOrNull()
+
+        val metaDesc = jsonLd.description
+            ?: extractMetaContent(html, "og:description")
             ?: extractMetaContent(html, "description")
         val cleanedMetaDesc = metaDesc?.let { cleanRssText(it) }?.takeIf { it.length > 40 }
 
-        val paragraphs = extractParagraphsFromHtml(html, baseArticle.summary)
+        val htmlParagraphs = extractParagraphsFromHtml(html, "")
+        val jsonLdParagraphs = jsonLd.articleBody
+            ?.split(Regex("\\n{2,}|(?<=[.!?。！？])\\s{2,}"))
+            ?.map { cleanRssText(it) }
+            ?.filter { it.length >= 40 && BOILERPLATE_TERMS.none { b -> it.contains(b, true) } }
+            .orEmpty()
+
+        val paragraphs = if (htmlParagraphs.sumOf { it.length } >= jsonLdParagraphs.sumOf { it.length }) {
+            htmlParagraphs
+        } else {
+            jsonLdParagraphs
+        }
         val hasRichBody = paragraphs.isNotEmpty() && paragraphs.sumOf { it.length } >= 180
 
         val finalBody = if (hasRichBody) {
@@ -310,7 +389,9 @@ class LiveNewsFeedService {
         outletName: String,
         outletCode: String,
         sourceUrl: String?,
-        imageUrl: String?
+        imageUrl: String?,
+        sourceLanguageCode: String,
+        categoryHint: String
     ): NewsArticle {
         val combinedText = "$rawTitle $rawDescription $rawCategory".lowercase()
         val outletLower = outletName.lowercase()
@@ -320,7 +401,7 @@ class LiveNewsFeedService {
             combinedText.contains("rafah") ||
             combinedText.contains("unrwa")
 
-        val isSports = outletLower.contains("sport") ||
+        val isSports = categoryHint == "SPORTS" || outletLower.contains("sport") ||
             rawCategory.contains("sport", ignoreCase = true) ||
             listOf(
                 "football", "soccer", "premier league", "champions league", "world cup",
@@ -349,7 +430,7 @@ class LiveNewsFeedService {
             "who ", "world health", "vaccine", "medical", "hospital", "clinical", "outbreak", "oncology"
         ).any { combinedText.contains(it) }
 
-        val isClimate = listOf(
+        val isClimate = categoryHint == "CLIMATE" || listOf(
             "climate", "earthquake", "tsunami", "hurricane", "wildfire", "flood", "emissions", "solar", "wind farm"
         ).any { combinedText.contains(it) }
 
@@ -357,7 +438,7 @@ class LiveNewsFeedService {
             "bank", "economy", "market", "inflation", "gdp", "tariff", "trade", "stock", "interest rate"
         ).any { combinedText.contains(it) }
 
-        val isTech = outletLower.contains("technology") ||
+        val isTech = categoryHint == "TECH & SCIENCE" || outletLower.contains("technology") ||
             outletLower.contains("science") ||
             listOf(
                 "tech", "software", "cyber", "quantum", "space", "nasa", "esa ",
@@ -395,27 +476,14 @@ class LiveNewsFeedService {
         val wordCount = initialBody.split(WHITESPACE_REGEX).count { it.isNotBlank() }
         val initialReadMinutes = (wordCount / 185).coerceIn(1, 15)
 
+        // Honest single-source baseline; StoryClusterer merges and promotes to 2..N when corroborated across outlets
         val sources = listOf(
             VerificationSource(
-                name = "$outletName Primary Wire",
-                credibilityScore = 99,
-                timestamp = if (rawPubDate.isNotBlank()) rawPubDate.take(22) else "Live Wire Check",
+                name = outletName,
+                credibilityScore = 96,
+                timestamp = if (rawPubDate.isNotBlank()) rawPubDate.take(22) else "Live Wire Sync",
                 corroboratingExcerpt = "\"${rawDescription.take(140)}...\"",
-                tier = "Tier 1 Direct Wire"
-            ),
-            VerificationSource(
-                name = "Associated Press Global Bureau",
-                credibilityScore = 98,
-                timestamp = "Cross-checked",
-                corroboratingExcerpt = "\"Consensus records align with primary reporting from $outletName.\"",
-                tier = "Tier 1 Wire Registry"
-            ),
-            VerificationSource(
-                name = "Reuters News Fact Desk",
-                credibilityScore = 99,
-                timestamp = "Verified",
-                corroboratingExcerpt = "\"Zero editorial spin detected. Factual chronology matches international press archives.\"",
-                tier = "Tier 1 Neutral Bureau"
+                tier = if (outletCode == "RSS") "Custom Feed Wire" else "Tier 1 Direct Wire"
             )
         )
 
@@ -463,28 +531,23 @@ class LiveNewsFeedService {
             source = outletName,
             category = category,
             timestampString = "LIVE // WIRE SYNC",
-            factScore = 99,
-            primarySourcesCount = 3,
+            factScore = 91,
+            primarySourcesCount = 1,
             editorialBiasPercent = 0,
             verifiedSources = sources,
             flaggedDiscrepancies = emptyList(),
-            crossCheckSources = listOf(
-                "$outletName Live Feed",
-                "Associated Press Wire Registry",
-                "Reuters News Fact Desk"
-            ),
+            crossCheckSources = listOf(outletName),
             keyFacts = buildKeyFactsFromParagraphs(
                 paragraphs = if (hasFeedFullText) encodedParagraphs else listOf(rawDescription),
                 outletName = outletName,
                 fallbackFacts = listOf(
-                    "Real-time event documented via $outletName",
-                    "Cross-checked across 3 independent wire agencies",
-                    "Full in-app report synced from wire feed"
+                    "Live wire report published via $outletName",
+                    "Tap to load full report text and source audit"
                 )
             ),
             imageType = imageType,
-            imageCaption = "Live wire photo asset from $outletName // 3-Source audited",
-            imageUrl = imageUrl,
+            imageCaption = "Live wire dispatch from $outletName",
+            imageUrl = imageUrl?.takeIf { isValidEditorialImageUrl(it) },
             outletCode = outletCode,
             readTimeMinutes = initialReadMinutes,
             countryTags = inferredCountries,
@@ -492,15 +555,23 @@ class LiveNewsFeedService {
             topicTags = inferredTopics,
             sourceUrl = sourceUrl,
             isFullArticleLoaded = hasFeedFullText || sourceUrl.isNullOrBlank(),
-            lastUpdatedString = if (hasFeedFullText) "Full story ready" else null
+            lastUpdatedString = if (hasFeedFullText) "Full story ready" else null,
+            sourceLanguageCode = sourceLanguageCode
         )
     }
 
     private fun extractImageUrlFromHtml(html: String): String? {
-        val imgRegex = Regex("""<img[^>]+src=["'](https?://[^"']+)["']""", RegexOption.IGNORE_CASE)
-        val match = imgRegex.find(html)
-        return match?.groupValues?.getOrNull(1)?.let { normalizeHttpsUrl(it) }
+        val imgRegex = Regex("""<img[^>]+(?:src|data-src)=["'](https?://[^"']+)["']""", RegexOption.IGNORE_CASE)
+        return imgRegex.findAll(html)
+            .mapNotNull { normalizeHttpsUrl(it.groupValues.getOrNull(1)) }
+            .firstOrNull { isValidEditorialImageUrl(it) }
     }
+
+    internal data class JsonLdArticleMeta(
+        val articleBody: String? = null,
+        val description: String? = null,
+        val imageUrl: String? = null
+    )
 
     companion object {
         private val HTML_TAG_REGEX = Regex("<[^>]*>")
@@ -516,12 +587,35 @@ class LiveNewsFeedService {
             RegexOption.IGNORE_CASE
         )
         private val PARAGRAPH_REGEX = Regex("<p[^>]*>([\\s\\S]*?)</p>", RegexOption.IGNORE_CASE)
+        private val JSON_LD_SCRIPT_REGEX = Regex(
+            """<script[^>]+type=["']application/ld\+json["'][^>]*>([\s\S]*?)</script>""",
+            RegexOption.IGNORE_CASE
+        )
 
         private val BOILERPLATE_TERMS = listOf(
             "cookie policy", "accept cookies", "privacy policy", "all rights reserved",
             "sign up for our", "subscribe now", "newsletter", "advertisement",
             "enable javascript", "already a subscriber", "read more on", "follow us on"
         )
+
+        private val JUNK_IMAGE_PATTERNS = listOf(
+            "1x1", "pixel", "spacer", "blank.gif", "favicon", "apple-touch-icon",
+            "sprite", "/logo", "logo.", "badge", "doubleclick", "scorecardresearch",
+            "googletagmanager", "analytics", "tracking", ".svg"
+        )
+
+        private fun hasImageExtension(url: String): Boolean {
+            val lower = url.lowercase()
+            return lower.contains(".jpg") || lower.contains(".jpeg") ||
+                lower.contains(".png") || lower.contains(".webp")
+        }
+
+        internal fun isValidEditorialImageUrl(url: String?): Boolean {
+            val clean = url?.trim()?.lowercase() ?: return false
+            if (!clean.startsWith("https://") && !clean.startsWith("http://")) return false
+            if (clean.length < 16) return false
+            return JUNK_IMAGE_PATTERNS.none { clean.contains(it) }
+        }
 
         internal fun normalizeHttpsUrl(url: String?): String? {
             val trimmed = url?.trim()?.takeIf { it.isNotBlank() } ?: return null
@@ -530,6 +624,72 @@ class LiveNewsFeedService {
             } else {
                 trimmed
             }
+        }
+
+        internal fun extractJsonLdMetadata(html: String): JsonLdArticleMeta {
+            var bestBody: String? = null
+            var bestDesc: String? = null
+            var bestImage: String? = null
+
+            JSON_LD_SCRIPT_REGEX.findAll(html).forEach { match ->
+                val rawJson = match.groupValues.getOrNull(1)?.trim().orEmpty()
+                if (rawJson.isBlank()) return@forEach
+                try {
+                    val objects = mutableListOf<JSONObject>()
+                    if (rawJson.startsWith("[")) {
+                        val arr = JSONArray(rawJson)
+                        for (i in 0 until arr.length()) {
+                            arr.optJSONObject(i)?.let { objects.add(it) }
+                        }
+                    } else if (rawJson.startsWith("{")) {
+                        val obj = JSONObject(rawJson)
+                        objects.add(obj)
+                        obj.optJSONArray("@graph")?.let { graph ->
+                            for (i in 0 until graph.length()) {
+                                graph.optJSONObject(i)?.let { objects.add(it) }
+                            }
+                        }
+                    }
+
+                    for (obj in objects) {
+                        val type = obj.opt("@type")?.toString().orEmpty()
+                        if (type.contains("Article", true) || obj.has("articleBody")) {
+                            val body = obj.optString("articleBody").takeIf { it.length > (bestBody?.length ?: 0) }
+                            if (body != null) bestBody = body
+                            val desc = obj.optString("description").takeIf { it.length > (bestDesc?.length ?: 0) }
+                            if (desc != null) bestDesc = desc
+                            if (bestImage == null) {
+                                bestImage = extractImageFromJsonLdValue(obj.opt("image"))
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {
+                    // Ignore malformed JSON-LD blocks
+                }
+            }
+            return JsonLdArticleMeta(bestBody, bestDesc, bestImage)
+        }
+
+        private fun extractImageFromJsonLdValue(value: Any?): String? = when (value) {
+            is String -> normalizeHttpsUrl(value)?.takeIf { isValidEditorialImageUrl(it) }
+            is JSONObject -> normalizeHttpsUrl(value.optString("url"))?.takeIf { isValidEditorialImageUrl(it) }
+            is JSONArray -> {
+                (0 until value.length()).firstNotNullOfOrNull { idx ->
+                    extractImageFromJsonLdValue(value.opt(idx))
+                }
+            }
+            else -> null
+        }
+
+        private fun extractHighResArticleImage(html: String): String? {
+            val container = ARTICLE_CONTAINER_REGEX.findAll(html)
+                .map { it.groupValues[2] }
+                .maxByOrNull { it.length }
+                ?: html
+            val imgRegex = Regex("""<img[^>]+(?:data-src|src)=["'](https?://[^"']+)["']""", RegexOption.IGNORE_CASE)
+            return imgRegex.findAll(container)
+                .mapNotNull { normalizeHttpsUrl(it.groupValues.getOrNull(1)) }
+                .firstOrNull { isValidEditorialImageUrl(it) }
         }
 
         internal fun extractMetaContent(html: String, key: String): String? {
@@ -560,7 +720,7 @@ class LiveNewsFeedService {
                         BOILERPLATE_TERMS.none { term -> p.contains(term, ignoreCase = true) }
                 }
                 .distinct()
-                .take(18)
+                .take(20)
                 .toList()
 
             if (extracted.isNotEmpty()) return extracted
@@ -597,7 +757,7 @@ class LiveNewsFeedService {
             } else {
                 listOf(
                     "Full report synced in-app from $outletName",
-                    "Cross-checked across 3 independent wire agencies"
+                    "Live feed source verification active"
                 )
             }
         }
@@ -639,4 +799,3 @@ class LiveNewsFeedService {
         }
     }
 }
-

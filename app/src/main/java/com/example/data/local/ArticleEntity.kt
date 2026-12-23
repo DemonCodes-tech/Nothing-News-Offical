@@ -31,7 +31,8 @@ data class ArticleEntity(
     val savedAtTimestamp: Long = System.currentTimeMillis(),
     val sourceUrl: String? = null,
     val isFullArticleLoaded: Boolean = false,
-    val lastUpdatedString: String? = null
+    val lastUpdatedString: String? = null,
+    val folderName: String = "General"
 ) {
     fun toDomainModel(): NewsArticle {
         val sourcesList = if (verifiedSourcesSerialized.isBlank()) {
@@ -91,7 +92,8 @@ data class ArticleEntity(
             readTimeMinutes = readTimeMinutes,
             sourceUrl = sourceUrl,
             isFullArticleLoaded = isFullArticleLoaded,
-            lastUpdatedString = lastUpdatedString
+            lastUpdatedString = lastUpdatedString,
+            folderName = folderName.ifBlank { "General" }
         )
     }
 
@@ -127,7 +129,8 @@ data class ArticleEntity(
                 readTimeMinutes = article.readTimeMinutes,
                 sourceUrl = article.sourceUrl,
                 isFullArticleLoaded = article.isFullArticleLoaded,
-                lastUpdatedString = article.lastUpdatedString
+                lastUpdatedString = article.lastUpdatedString,
+                folderName = article.folderName.ifBlank { "General" }
             )
         }
     }

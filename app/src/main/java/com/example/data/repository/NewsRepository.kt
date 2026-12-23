@@ -2,9 +2,12 @@ package com.example.data.repository
 
 import com.example.data.local.ArticleDao
 import com.example.data.local.ArticleEntity
+import com.example.data.local.ArticleHighlightEntity
+import com.example.data.local.ReadingActivityEntity
 import com.example.data.model.DiscrepancyClaim
 import com.example.data.model.NewsArticle
 import com.example.data.model.VerificationSource
+import com.example.data.remote.CustomRssFeed
 import com.example.localization.AppLanguageManager
 import com.example.localization.AppLanguageOption
 import com.example.localization.AppStrings
@@ -14,6 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class NewsRepository(
@@ -34,10 +41,14 @@ class NewsRepository(
     private val _languageFlow = MutableStateFlow(AppLanguageOption.ENGLISH)
     private var currentLanguage: AppLanguageOption = AppLanguageOption.ENGLISH
     private var hasSyncedLiveOnce: Boolean = false
+    private var activeMutedSources: Set<String> = emptySet()
     private val baselineArticles: List<NewsArticle> by lazy { getCuratedWireArticles() }
     private val curatedIds: Set<String> by lazy { baselineArticles.map { it.id }.toSet() }
     private var sourceLiveArticles: List<NewsArticle> = emptyList()
     private val translatedLiveCache = ConcurrentHashMap<String, NewsArticle>()
+
+    val allHighlights: Flow<List<ArticleHighlightEntity>> = articleDao.getAllHighlights()
+    val readingActivity: Flow<List<ReadingActivityEntity>> = articleDao.getAllReadingActivity()
 
     val savedArticles: Flow<List<NewsArticle>> = combine(
         articleDao.getAllSaved(),
@@ -55,16 +66,19 @@ class NewsRepository(
                 curated != null -> curated.copy(
                     isSaved = true,
                     readingProgress = domain.readingProgress,
+                    folderName = domain.folderName,
                     lastUpdatedString = domain.lastUpdatedString ?: curated.lastUpdatedString
                 )
                 resolved != AppLanguageOption.ENGLISH && cachedLive != null -> cachedLive.copy(
                     isSaved = true,
                     readingProgress = domain.readingProgress,
+                    folderName = domain.folderName,
                     lastUpdatedString = domain.lastUpdatedString ?: cachedLive.lastUpdatedString
                 )
                 resolved == AppLanguageOption.ENGLISH && canonicalEnglishLive != null -> canonicalEnglishLive.copy(
                     isSaved = true,
                     readingProgress = domain.readingProgress,
+                    folderName = domain.folderName,
                     lastUpdatedString = domain.lastUpdatedString ?: canonicalEnglishLive.lastUpdatedString
                 )
                 else -> domain
@@ -78,6 +92,57 @@ class NewsRepository(
         _liveArticles.value = CuratedStoryLocalizer.localize(baselineArticles, currentLanguage)
     }
 
+    private fun isArticleMuted(article: NewsArticle, mutedSources: Set<String>): Boolean {
+        if (mutedSources.isEmpty()) return false
+        val normalized = mutedSources.map { it.trim().lowercase() }.toSet()
+        val code = article.outletCode?.trim()?.lowercase().orEmpty()
+        val src = article.source.trim().lowercase()
+        return normalized.contains(src) || (code.isNotBlank() && normalized.contains(code))
+    }
+
+    private fun matchesLanguage(article: NewsArticle, targetLang: AppLanguageOption): Boolean {
+        return when (targetLang) {
+            AppLanguageOption.ENGLISH, AppLanguageOption.SYSTEM -> article.sourceLanguageCode == "en"
+            AppLanguageOption.ARABIC -> article.sourceLanguageCode == "ar"
+            AppLanguageOption.FRENCH -> article.sourceLanguageCode == "fr"
+            AppLanguageOption.SPANISH -> article.sourceLanguageCode == "es"
+            AppLanguageOption.RUSSIAN -> article.sourceLanguageCode == "ru"
+            AppLanguageOption.CHINESE_SIMPLIFIED -> article.sourceLanguageCode == "zh"
+            AppLanguageOption.CHINESE_TRADITIONAL -> article.sourceLanguageCode == "zh-tw"
+        }
+    }
+
+    private suspend fun translateLiveIfNeeded(
+        articles: List<NewsArticle>,
+        targetLanguage: AppLanguageOption
+    ): List<NewsArticle> {
+        if (targetLanguage == AppLanguageOption.ENGLISH || articles.isEmpty()) return articles
+        val nativeAlready = articles.filter { matchesLanguage(it, targetLanguage) }
+        val toTranslate = articles.filterNot { matchesLanguage(it, targetLanguage) }
+        val translatedSubset = if (toTranslate.isNotEmpty()) {
+            liveStoryTranslator.translateArticles(toTranslate, targetLanguage).onEach { translated ->
+                translatedLiveCache["${targetLanguage.storageKey}:${translated.id}"] = translated
+            }
+        } else {
+            emptyList()
+        }
+        val byId = (nativeAlready + translatedSubset).associateBy { it.id }
+        return articles.map { byId[it.id] ?: it }
+    }
+
+    fun applyMutedSources(mutedSources: Set<String>) {
+        activeMutedSources = mutedSources
+        val resolved = currentLanguage
+        val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, resolved)
+            .filterNot { isArticleMuted(it, mutedSources) }
+        val livePart = sourceLiveArticles
+            .filterNot { isArticleMuted(it, mutedSources) }
+            .map { raw ->
+                if (matchesLanguage(raw, resolved)) raw else translatedLiveCache["${resolved.storageKey}:${raw.id}"] ?: raw
+            }
+        _liveArticles.value = livePart + localizedBaseline
+    }
+
     fun setLanguage(language: AppLanguageOption) {
         val resolved = AppLanguageManager.resolveEffective(language)
         if (resolved == currentLanguage && _liveArticles.value.isNotEmpty()) return
@@ -86,10 +151,13 @@ class NewsRepository(
         val strings = AppStrings.of(resolved)
 
         val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, resolved)
+            .filterNot { isArticleMuted(it, activeMutedSources) }
         val livePart = if (sourceLiveArticles.isNotEmpty()) {
-            sourceLiveArticles.map { raw ->
-                translatedLiveCache["${resolved.storageKey}:${raw.id}"] ?: raw
-            }
+            sourceLiveArticles
+                .filterNot { isArticleMuted(it, activeMutedSources) }
+                .map { raw ->
+                    if (matchesLanguage(raw, resolved)) raw else translatedLiveCache["${resolved.storageKey}:${raw.id}"] ?: raw
+                }
         } else {
             emptyList()
         }
@@ -105,30 +173,34 @@ class NewsRepository(
         val resolved = currentLanguage
         if (sourceLiveArticles.isEmpty()) return
 
-        val translatedLive = if (resolved == AppLanguageOption.ENGLISH) {
-            sourceLiveArticles
-        } else {
-            sourceLiveArticles.map { raw ->
-                val cacheKey = "${resolved.storageKey}:${raw.id}"
-                translatedLiveCache[cacheKey] ?: liveStoryTranslator.translateArticle(raw, resolved).also { translated ->
-                    translatedLiveCache[cacheKey] = translated
-                }
-            }
-        }
+        val translatedLive = translateLiveIfNeeded(
+            sourceLiveArticles.filterNot { isArticleMuted(it, activeMutedSources) },
+            resolved
+        )
         val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, resolved)
+            .filterNot { isArticleMuted(it, activeMutedSources) }
         _liveArticles.value = translatedLive + localizedBaseline
         translatedLive.forEach { syncSavedArticleIfPresent(it) }
     }
 
-    suspend fun refresh(): List<NewsArticle> {
+    suspend fun refresh(
+        customFeeds: List<CustomRssFeed> = emptyList(),
+        mutedSources: Set<String> = activeMutedSources
+    ): List<NewsArticle> {
+        activeMutedSources = mutedSources
         _isRefreshing.value = true
         val activeLang = currentLanguage
         val strings = AppStrings.of(activeLang)
         val localizedBaseline = CuratedStoryLocalizer.localize(baselineArticles, activeLang)
+            .filterNot { isArticleMuted(it, mutedSources) }
         val previousRawById = sourceLiveArticles.associateBy { it.id }
 
         try {
-            val liveFromOutlets = liveService.fetchRealNewsOutlets()
+            val liveFromOutlets = liveService.fetchRealNewsOutlets(
+                language = activeLang,
+                customFeeds = customFeeds,
+                mutedSources = mutedSources
+            )
             if (liveFromOutlets.isNotEmpty()) {
                 hasSyncedLiveOnce = true
                 val mergedRawLive = liveFromOutlets.map { incoming ->
@@ -150,13 +222,7 @@ class NewsRepository(
                 }
                 sourceLiveArticles = mergedRawLive
 
-                val translatedLive = if (activeLang == AppLanguageOption.ENGLISH) {
-                    mergedRawLive
-                } else {
-                    liveStoryTranslator.translateArticles(mergedRawLive, activeLang).onEach { translated ->
-                        translatedLiveCache["${activeLang.storageKey}:${translated.id}"] = translated
-                    }
-                }
+                val translatedLive = translateLiveIfNeeded(mergedRawLive, activeLang)
                 translatedLive.forEach { syncSavedArticleIfPresent(it) }
 
                 _liveArticles.value = translatedLive + localizedBaseline
@@ -173,6 +239,8 @@ class NewsRepository(
         return _liveArticles.value
     }
 
+    suspend fun validateFeedUrl(url: String): Result<Int> = liveService.validateAndTestFeed(url)
+
     suspend fun refreshSingleStory(article: NewsArticle): NewsArticle {
         val activeLang = currentLanguage
         val strings = AppStrings.of(activeLang)
@@ -182,19 +250,21 @@ class NewsRepository(
             existingSaved != null && existingSaved.content.length >= article.content.length && !curatedIds.contains(article.id) ->
                 article.copy(
                     readingProgress = maxOf(article.readingProgress, existingSaved.readingProgress),
-                    isSaved = true
+                    isSaved = true,
+                    folderName = existingSaved.folderName
                 )
             liveMatch != null && liveMatch.content.length > article.content.length ->
                 liveMatch.copy(
                     isSaved = article.isSaved || existingSaved != null,
-                    readingProgress = maxOf(article.readingProgress, existingSaved?.readingProgress ?: 0f)
+                    readingProgress = maxOf(article.readingProgress, existingSaved?.readingProgress ?: 0f),
+                    folderName = existingSaved?.folderName ?: article.folderName
                 )
             else -> article
         }
 
         val updated = if (!base.sourceUrl.isNullOrBlank()) {
             val rawMatch = sourceLiveArticles.find { it.id == base.id } ?: base
-            val fetchedRaw = liveService.fetchFullArticleDetails(rawMatch, AppLanguageOption.ENGLISH)
+            val fetchedRaw = liveService.fetchFullArticleDetails(rawMatch, activeLang)
             if (fetchedRaw.isFullArticleLoaded) {
                 sourceLiveArticles = if (sourceLiveArticles.any { it.id == fetchedRaw.id }) {
                     sourceLiveArticles.map { if (it.id == fetchedRaw.id) fetchedRaw else it }
@@ -202,7 +272,7 @@ class NewsRepository(
                     listOf(fetchedRaw) + sourceLiveArticles
                 }
             }
-            val translated = if (activeLang == AppLanguageOption.ENGLISH) {
+            val translated = if (activeLang == AppLanguageOption.ENGLISH || matchesLanguage(fetchedRaw, activeLang)) {
                 fetchedRaw
             } else {
                 liveStoryTranslator.translateArticle(fetchedRaw, activeLang).also {
@@ -211,12 +281,13 @@ class NewsRepository(
             }
             translated.copy(
                 isSaved = base.isSaved || existingSaved != null,
-                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f)
+                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f),
+                folderName = existingSaved?.folderName ?: base.folderName
             )
         } else {
             val localized = if (curatedIds.contains(base.id)) {
                 CuratedStoryLocalizer.localize(listOf(base), activeLang).first()
-            } else if (activeLang != AppLanguageOption.ENGLISH) {
+            } else if (activeLang != AppLanguageOption.ENGLISH && !matchesLanguage(base, activeLang)) {
                 liveStoryTranslator.translateArticle(base, activeLang).also {
                     translatedLiveCache["${activeLang.storageKey}:${it.id}"] = it
                 }
@@ -227,7 +298,8 @@ class NewsRepository(
                 isFullArticleLoaded = true,
                 lastUpdatedString = strings.updatedJustNow,
                 isSaved = base.isSaved || existingSaved != null,
-                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f)
+                readingProgress = maxOf(base.readingProgress, existingSaved?.readingProgress ?: 0f),
+                folderName = existingSaved?.folderName ?: base.folderName
             )
         }
 
@@ -275,6 +347,55 @@ class NewsRepository(
         }
     }
 
+    suspend fun updateArticleFolder(article: NewsArticle, folderName: String) {
+        val cleanFolder = folderName.trim().ifBlank { "General" }
+        val existing = articleDao.getSavedById(article.id)
+        if (existing == null) {
+            articleDao.insert(ArticleEntity.fromDomainModel(article.copy(isSaved = true, folderName = cleanFolder)))
+        } else {
+            articleDao.updateFolder(article.id, cleanFolder)
+        }
+    }
+
+    suspend fun addHighlight(article: NewsArticle, quoteText: String, note: String = "") {
+        val cleanQuote = quoteText.trim()
+        if (cleanQuote.isBlank()) return
+        articleDao.insertHighlight(
+            ArticleHighlightEntity(
+                id = UUID.randomUUID().toString(),
+                articleId = article.id,
+                articleTitle = article.title,
+                articleSource = article.source,
+                quoteText = cleanQuote,
+                note = note.trim()
+            )
+        )
+    }
+
+    suspend fun deleteHighlight(id: String) {
+        articleDao.deleteHighlightById(id)
+    }
+
+    suspend fun recordReadingSession(minutesDelta: Int = 1, articlesDelta: Int = 1, listenedDelta: Int = 0) {
+        val dateKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val existing = articleDao.getReadingActivityByDate(dateKey)
+        val updated = if (existing == null) {
+            ReadingActivityEntity(
+                dateKey = dateKey,
+                articlesReadCount = articlesDelta.coerceAtLeast(0),
+                minutesRead = minutesDelta.coerceAtLeast(0),
+                listenedCount = listenedDelta.coerceAtLeast(0)
+            )
+        } else {
+            existing.copy(
+                articlesReadCount = existing.articlesReadCount + articlesDelta.coerceAtLeast(0),
+                minutesRead = existing.minutesRead + minutesDelta.coerceAtLeast(0),
+                listenedCount = existing.listenedCount + listenedDelta.coerceAtLeast(0)
+            )
+        }
+        articleDao.upsertReadingActivity(updated)
+    }
+
     suspend fun updateReadingProgress(articleId: String, progress: Float) {
         articleDao.updateProgress(articleId, progress)
     }
@@ -296,13 +417,19 @@ class NewsRepository(
         if (curatedIds.contains(saved.id)) {
             val canonical = baselineArticles.find { it.id == saved.id } ?: saved
             return CuratedStoryLocalizer.localize(listOf(canonical), currentLanguage).first()
-                .copy(isSaved = true, readingProgress = saved.readingProgress, lastUpdatedString = saved.lastUpdatedString)
+                .copy(
+                    isSaved = true,
+                    readingProgress = saved.readingProgress,
+                    folderName = saved.folderName,
+                    lastUpdatedString = saved.lastUpdatedString
+                )
         }
-        if (currentLanguage != AppLanguageOption.ENGLISH) {
+        if (currentLanguage != AppLanguageOption.ENGLISH && !matchesLanguage(saved, currentLanguage)) {
             translatedLiveCache["${currentLanguage.storageKey}:${saved.id}"]?.let { cached ->
                 return cached.copy(
                     isSaved = true,
                     readingProgress = saved.readingProgress,
+                    folderName = saved.folderName,
                     lastUpdatedString = saved.lastUpdatedString ?: cached.lastUpdatedString
                 )
             }
@@ -311,6 +438,7 @@ class NewsRepository(
                 return raw.copy(
                     isSaved = true,
                     readingProgress = saved.readingProgress,
+                    folderName = saved.folderName,
                     lastUpdatedString = saved.lastUpdatedString ?: raw.lastUpdatedString
                 )
             }

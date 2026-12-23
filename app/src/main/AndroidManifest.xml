@@ -34,6 +34,23 @@
             android:name=".data.background.NewsLiveSyncService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
+
+        <receiver
+            android:name=".audio.TtsPlaybackActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".widget.NewsThingWidgetProvider"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.example.widget.REFRESH_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/newsthing_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

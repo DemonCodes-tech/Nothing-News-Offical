@@ -43,17 +43,29 @@ fun computeNothingDotPulse(
 ): Float {
     val waveA = 0.5f + 0.5f * sin(dotXNorm * 7.5f + dotYNorm * 5.2f - timeSec * 2.5f)
     val waveB = 0.5f + 0.5f * cos(dotXNorm * 4.2f - dotYNorm * 6.8f + timeSec * 1.8f)
-    var intensity = waveA * 0.58f + waveB * 0.42f
+    val harmonic = 0.5f + 0.5f * sin((dotXNorm + dotYNorm) * 10.4f - timeSec * 3.1f)
+    var intensity = waveA * 0.48f + waveB * 0.34f + harmonic * 0.18f
 
     for (ripple in ripples) {
         val dist = hypot(dotXNorm - ripple.xNorm, dotYNorm - ripple.yNorm)
+        val fade = (1f - ripple.ageSec / 1.15f).coerceIn(0f, 1f)
+
+        // Primary outer shockwave ring
         val ringRadius = ripple.ageSec * 0.88f
         val ringWidth = 0.14f
         val diff = abs(dist - ringRadius)
         if (diff < ringWidth) {
-            val fade = (1f - ripple.ageSec / 1.15f).coerceIn(0f, 1f)
             val ringPeak = (1f - diff / ringWidth) * fade
-            intensity += ringPeak * 0.75f
+            intensity += ringPeak * 0.72f
+        }
+
+        // Secondary trailing sonar echo ring
+        val echoRadius = (ripple.ageSec * 0.56f).coerceAtLeast(0.02f)
+        val echoWidth = 0.09f
+        val echoDiff = abs(dist - echoRadius)
+        if (echoDiff < echoWidth && ripple.ageSec > 0.08f) {
+            val echoPeak = (1f - echoDiff / echoWidth) * fade * 0.55f
+            intensity += echoPeak * 0.50f
         }
     }
     return intensity.coerceIn(0f, 1f)

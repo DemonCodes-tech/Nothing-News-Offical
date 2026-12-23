@@ -429,6 +429,96 @@ val AR_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "ذاكرة دون إنترنت // البث موثق"
     override val repoJustNow = "الآن"
 
+    override val briefingTitle = "الموجز اليومي الموثق"
+    override val dailyBriefingBtn = "الموجز"
+    override val summaryHeaderLocal = "ملخص محلي على الجهاز"
+    override val sourcesLabelShort = "مصادر"
+    override val qaGroundedPrefix = "مستند إلى المقال وتدقيق المصادر:"
+    override val briefingOnDeviceBadge = "100% على الجهاز • بدون تتبع"
+    override val briefingCloudBadge = "Gemini Cloud AI • اختياري"
+    override val briefingTopVerified = "أبرز العناوين الموثقة"
+    override val briefingKeyNumbers = "أرقام وبيانات رئيسية"
+    override val briefingContestedRadar = "رادار التباين والادعاءات"
+    override val briefingListenBtn = "الاستماع للموجز"
+    override val aiSummaryBtn = "ملخص القصة والأسئلة"
+    override val aiAskStoryBtn = "اسأل"
+    override val aiAskPlaceholder = "اسأل عن الأرقام أو المصادر أو التسلسل..."
+    override val aiAskSend = "إرسال السؤال"
+    override val aiPrivacyLocalNote = "يعمل محلياً 100% بدون إنترنت وبدون أي تتبع."
+    override val aiPrivacyCloudNote = "بث اختياري عبر Gemini Cloud AI (يمكن تغييره من الإعدادات)."
+    override val aiQuickPrompts = listOf("ما الأرقام الرئيسية؟", "من أكد الخبر؟", "هل هناك تباينات؟")
+
+    override val listenModeLabel = "وضع الاستماع"
+    override val listenToFeed = "استماع"
+    override val listenPlay = "تشغيل"
+    override val listenPause = "إيقاف مؤقت"
+    override val listenNext = "التالي"
+    override val listenPrevious = "السابق"
+    override val listenStop = "إيقاف"
+    override val listenParagraphFmt = "فقرة %1\$d/%2\$d"
+    override val listenQueueFmt = "خبر %1\$d/%2\$d"
+    override val listenNotifChannelName = "وضع الاستماع الصوتي"
+    override val ttsSpeedSettingsTitle = "سرعة القراءة الصوتية"
+    override val ttsSpeedSettingsDesc = "اضبط سرعة تحويل النص إلى كلام للمقالات والموجز اليومي."
+
+    override val manageSourcesBtn = "المصادر"
+    override val customRssTitle = "خلاصات RSS المخصصة والمصادر المكتومة"
+    override val customRssNameHint = "اسم القناة (مثل: أخبار العلوم)"
+    override val customRssUrlHint = "رابط RSS أو Atom (https://...)"
+    override val customRssAddBtn = "فحص وإضافة الخلاصة"
+    override val customRssTesting = "جارٍ التحقق من RSS..."
+    override val customRssAddedFmt = "تم التحقق والإضافة: %s"
+    override val customRssInvalidError = "رابط RSS/Atom غير صالح أو تعذر الوصول إليه."
+    override val mutedSourcesTitle = "كتم قنوات محددة"
+    override val muteSourceLabel = "كتم المصدر"
+    override val unmuteSourceLabel = "إلغاء كتم المصدر"
+
+    override val cloudAiSettingsTitle = "Gemini Cloud AI اختياري"
+    override val cloudAiSettingsDesc = "التحليل المحلي دون اتصال مفعّل دائماً افتراضياً. فعّل Gemini Cloud AI للبث السحابي والإجابات التفاعلية."
+    override val cloudAiToggleLabel = "استخدام Gemini Cloud AI (اختياري)"
+
+    override val readingStatsTitle = "إحصائيات القراءة اليومية"
+    override val statsStreakDaysFmt = "سلسلة %d ي"
+    override val statsArticlesReadFmt = "%d مقروءة"
+    override val statsMinutesFmt = "%d د"
+    override val statsListenedFmt = "%d مسموعة"
+
+    override val folderAll = "الكل"
+    override val folderGeneral = "عام"
+    override val folderSaveTo = "المجلد"
+    override val folderNewHint = "اسم مجلد جديد..."
+    override val savedTabStories = "المقالات"
+    override val savedTabQuotes = "الاقتباسات"
+    override val saveQuoteBtn = "اقتباس"
+    override val quoteSavedMsg = "تم حفظ الاقتباس!"
+    override val quoteNoteHint = "ملاحظة اختيارية..."
+    override val noQuotesYet = "لا توجد اقتباسات محفوظة بعد. افتح أي خبر واضغط على اقتباس لحفظ فقرة."
+
+    override val widgetTopStoryTag = "الأكثر توثيقاً"
+    override val widgetBriefingShortcut = "الموجز"
+    override val widgetListenShortcut = "استماع"
+    override val widgetNoSavedHint = "اضغط لفتح الأخبار الموثقة"
+
+    override val marinMoodTitle = "مارين // الحالة والأسرار"
+    override val marinMoodSwitchHint = "اضغط على مارين لتغيير حالتها"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("مذيعة الموجز" to "أهلاً! اضغط على الموجز اليومي في أي وقت لأوضح ملخص في 30 ثانية."),
+        "STREAK" to ("سلسلة القراءة" to "سلسلة قراءتك رائعة اليوم — واصل متابعة الحقائق الموثقة!"),
+        "LISTEN" to ("الاستماع الصوتي" to "ضع سماعاتك ودع وضع الاستماع يقرأ لك الأخبار تلقائياً!"),
+        "DETECTIVE" to ("محققة الحقائق" to "عندما تختلف الأرقام بين مصدرين، أُظهر التباين فوراً على البطاقة!"),
+        "NIGHT_OWL" to ("المناوبة الليلية" to "صفر تتبع، صفر ملفات تعريف، صفر حسابات — أخبارك تبقى 100% لك وحدك.")
+    )
+    override val marinTriviaBtn = "افتح السر #2: أسرار المحرك والاستوديو"
+    override val marinTriviaTitle = "الاسم الحركي مارين • السر #2"
+    override val marinTriviaSubtitle = "المحرك المزدوج والخصوصية الكاملة"
+    override val marinTriviaBody = "\"تم فتح السر #2! يعمل NewsThing بدون أي حسابات ويجهز موجزك اليومي محلياً على هاتفك افتراضياً، مع التبديل الفوري بين نقاط Nothing OS وأشكال Material You.\""
+    override val marinTriviaBullets = listOf(
+        "مبدّل التصميم: محركان يتشاركان حالة واحدة — موجات السونار في Nothing OS مقابل جزيئات Material You.",
+        "الخصوصية أولاً: كل شيء يبقى محلياً ما لم تفعّل Gemini Cloud AI اختيارياً من الإعدادات.",
+        "الصوت والتجميع: خلاصات RSS بلغتك وتجميع تلقائي للعناوين المتطابقة عبر المصادر."
+    )
+    override val marinTriviaClose = "إغلاق"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "الكل",
         "SPORTS" to "الرياضة",
@@ -608,19 +698,24 @@ val AR_STRINGS: AppText = object : AppText {
     override val releaseLog = listOf(
         AppReleaseNote(
             version = CURRENT_RELEASE_VERSION,
-            title = "6 لغات، ترجمة فورية للأخبار، بطاقة مارين وبطاقات بدون تمرير",
-            summary = "دعم كامل لـ 6 لغات (7 صيغ) مع التطابق التلقائي للغة الهاتف، ترجمة تلقائية لكل خبر جديد داخل التطبيق، بطاقة مارين للغة في الخطوة 1 وصورتها الجديدة في سجل التحديثات، بطاقات تناسب النص كاملاً بدون تمرير، ودعم اتجاه RTL للعربية.",
+            title = "شعار القلب المطوي، 6 لغات، تجميع الأخبار، وضع الاستماع، الموجز اليومي، المجلدات والودجت",
+            summary = "شعار الورق المطوي بالقلب الأسود والوردي، دعم كامل لـ 7 صيغ لغوية وترجمة تلقائية، خلاصات RSS بلغتك مع تجميع المصادر وإضافة/كتم القنوات، القصص الكاملة داخل التطبيق مع حفظ التقدم، وضع الاستماع TTS، الموجز اليومي والأسئلة محلياً 100% (+ Gemini اختياري)، المجلدات والاقتباسات والإحصائيات، ودجت الشاشة المزدوج، فيزياء السونار وتكبير النص 150% وحالات مارين.",
             isCurrent = true,
             oldHighlights = listOf(
                 "البداية (Nothing News v1.0.0): انطلق كقارئ أخبار أبيض وأسود مستوحى من Nothing OS مع تدقيق ثلاثي ومكتبة محفوظات.",
-                "ما تم تحسينه (v1.0.0 -> v2.1.0): كانت المقالات تفتح خارجياً، وفقاعات الشرح كانت تقص النص بالتمرير، والتطبيق كان يعمل بالإنجليزية فقط دون ترجمة للأخبار."
+                "ما تم تحسينه (v1.0.0 -> v2.1.0): كان التطبيق بالإنجليزية فقط بدون تجميع للأخبار أو صوت أو ودجت أو مجلدات أو تكبير للنص، وكانت المقالات تفتح خارجياً وتختفي بعض النصوص في الوضع الفاتح."
             ),
             newHighlights = listOf(
-                "دعم 6 لغات كاملة (7 خيارات) + مطابقة لغة الهاتف: العربية (مع عكس الواجهة RTL تلقائياً)، الصينية المبسطة والتقليدية، الإنجليزية، الفرنسية، الروسية والإسبانية فوراً في كل الشاشات والتنبيهات والقصص.",
-                "ترجمة تلقائية للأخبار الحية الجديدة: كل خبر RSS جديد أو مقال كامل يتم فتحه يُترجم تلقائياً إلى اللغة المختارة داخل التطبيق.",
-                "بطاقة مارين للغة (الخطوة 1 من 10) وسجل التحديثات الجديد: بطاقة لغة تفاعلية في بداية الشرح مع رسم مارين الجديد وملاحظتها حول التحدث بكل اللغات.",
-                "بطاقات تتسع للنص كاملاً دون تمرير: توسيع فقاعات حوار مارين والبطاقات لعرض النص كاملاً بوضوح.",
-                "شعار القلب المطوي الجديد وقراءة كاملة داخل التطبيق مع حفظ التقدم، شارات الحالة النابضة، تكبير النص حتى 150%، وأشرطة التقدم المتموجة والنقطية."
+                "6 لغات كاملة (7 خيارات) + العربية RTL: تطابق تلقائي للغة الجهاز وعكس كامل للواجهة في العربية دون أي نصوص إنجليزية متبقية.",
+                "خلاصات RSS بلغتك وتجميع متعدد المصادر: تجميع العناوين المتطابقة من عدة وكالات لتدقيق حقيقي، إضافة روابط RSS المخصصة، كتم المصادر، واستخراج JSON-LD.",
+                "وضع الاستماع الصوتي (Android TTS): قراءة المقال فقرة بفقرة أو قائمة متواصلة أو الموجز اليومي مع سرعات 0.85x–1.5x وشريط تحكم وإشعارات.",
+                "الموجز اليومي وأسئلة القصة محلياً 100% (+ Gemini اختياري): ملخصات فورية بدون تتبع افتراضياً مع خيار تفعيل Gemini Cloud AI في الإعدادات.",
+                "المجلدات، الاقتباسات، الإحصائيات وودجت الشاشة الرئيسية: نظّم المحفوظات بمجلدات، احفظ الاقتباسات، تابع سلسلة القراءة وثبّت ودجت Nothing OS / Material You.",
+                "بطاقة مارين للغة (الخطوة 1)، فيزياء السونار وحالات مارين: موجات سونار في النقاط، تنافر ناعم للأشكال، حالات مارين + السر #2 وصورة تشيبي في السجل وبطاقات بدون تمرير.",
+                "شعار القلب المطوي الجديد: أيقونة وشعار التطبيق بالورق المطوي والقلب الأسود والوردي.",
+                "قصص كاملة وتحديثات داخل التطبيق: جلب النص الكامل والصور والحقائق الرئيسية مباشرة داخل القارئ مع زر تحديث القصة وحفظ تقدم القراءة بأمان.",
+                "شارات الحالة وأشكال Material You العائمة: نقطة حمراء نابضة في Nothing OS و9 أشكال عضوية متحولة تستجيب للمس والارتداد.",
+                "وضوح الوضع الفاتح وتكبير النص حتى 150%: إصلاح ألوان أزرار Nothing OS في الوضع الفاتح مع شريط حجم النص وأشرطة تقدم متموجة ونقطية واهتزاز لمسي."
             )
         ),
         AppReleaseNote(

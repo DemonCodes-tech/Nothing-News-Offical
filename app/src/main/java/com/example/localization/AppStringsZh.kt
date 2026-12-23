@@ -429,6 +429,96 @@ val ZH_CN_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "离线缓存 // 已核验报道可用"
     override val repoJustNow = "刚刚"
 
+    override val briefingTitle = "每日核查简报"
+    override val dailyBriefingBtn = "每日简报"
+    override val summaryHeaderLocal = "端侧离线摘要"
+    override val sourcesLabelShort = "个信源"
+    override val qaGroundedPrefix = "基于正文与信源审计结果："
+    override val briefingOnDeviceBadge = "100% 端侧离线 • 零追踪"
+    override val briefingCloudBadge = "云端 Gemini AI • 可选"
+    override val briefingTopVerified = "高可信重点要闻"
+    override val briefingKeyNumbers = "核心数字与指标"
+    override val briefingContestedRadar = "分歧声明雷达"
+    override val briefingListenBtn = "收听每日简报"
+    override val aiSummaryBtn = "要点摘要与问答"
+    override val aiAskStoryBtn = "AI 问答"
+    override val aiAskPlaceholder = "追问数字、信源或时间线..."
+    override val aiAskSend = "发送问题"
+    override val aiPrivacyLocalNote = "100% 在本地设备上离线运行，零数据收集。"
+    override val aiPrivacyCloudNote = "正通过可选的云端 Gemini AI 流式生成（随时可在设置关闭）。"
+    override val aiQuickPrompts = listOf("关键数据？", "谁确认了消息？", "有分歧吗？")
+
+    override val listenModeLabel = "语音收听"
+    override val listenToFeed = "收听"
+    override val listenPlay = "播放"
+    override val listenPause = "暂停"
+    override val listenNext = "下一条"
+    override val listenPrevious = "上一条"
+    override val listenStop = "停止"
+    override val listenParagraphFmt = "第 %1\$d/%2\$d 段"
+    override val listenQueueFmt = "第 %1\$d/%2\$d 篇"
+    override val listenNotifChannelName = "免提语音播报"
+    override val ttsSpeedSettingsTitle = "语音播报语速"
+    override val ttsSpeedSettingsDesc = "调整文章与每日简报默认的文字转语音播报速度。"
+
+    override val manageSourcesBtn = "信源管理"
+    override val customRssTitle = "自定义 RSS 源与屏蔽媒体"
+    override val customRssNameHint = "媒体名称（如：科学日报）"
+    override val customRssUrlHint = "RSS 或 Atom 地址 (https://...)"
+    override val customRssAddBtn = "验证并添加"
+    override val customRssTesting = "正在验证 RSS..."
+    override val customRssAddedFmt = "已验证并添加：%s"
+    override val customRssInvalidError = "无效的 RSS/Atom 链接或无法访问。"
+    override val mutedSourcesTitle = "屏蔽特定媒体"
+    override val muteSourceLabel = "屏蔽信源"
+    override val unmuteSourceLabel = "取消屏蔽"
+
+    override val cloudAiSettingsTitle = "可选云端 Gemini AI"
+    override val cloudAiSettingsDesc = "端侧离线分析默认始终开启。启用云端 Gemini AI 可体验流式简报与多轮报道问答。"
+    override val cloudAiToggleLabel = "启用云端 Gemini AI（自愿开启）"
+
+    override val readingStatsTitle = "每日阅读统计"
+    override val statsStreakDaysFmt = "连续 %d 天"
+    override val statsArticlesReadFmt = "已读 %d 篇"
+    override val statsMinutesFmt = "%d 分钟"
+    override val statsListenedFmt = "收听 %d 篇"
+
+    override val folderAll = "全部"
+    override val folderGeneral = "默认"
+    override val folderSaveTo = "文件夹"
+    override val folderNewHint = "新建文件夹名称..."
+    override val savedTabStories = "文章"
+    override val savedTabQuotes = "摘录"
+    override val saveQuoteBtn = "摘录"
+    override val quoteSavedMsg = "金句摘录已保存！"
+    override val quoteNoteHint = "可选笔记..."
+    override val noQuotesYet = "暂无保存的摘录。打开任意报道并点击“摘录”即可收藏段落。"
+
+    override val widgetTopStoryTag = "高可信推荐"
+    override val widgetBriefingShortcut = "简报"
+    override val widgetListenShortcut = "收听"
+    override val widgetNoSavedHint = "点击打开实时核查新闻"
+
+    override val marinMoodTitle = "MARIN // 心情与彩蛋"
+    override val marinMoodSwitchHint = "点击海梦切换心情状态"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("简报主播" to "都准备好啦！随时点击每日简报，30 秒掌握跨媒体核心真相。"),
+        "STREAK" to ("连读达人" to "今天的阅读打卡超厉害——继续积累核查事实吧！"),
+        "LISTEN" to ("免提听新闻" to "戴上耳机，让语音收听模式带你轻松听完整个新闻流！"),
+        "DETECTIVE" to ("事实侦探" to "只要两家媒体给出不同数字，我马上会在卡片上高亮标出来！"),
+        "NIGHT_OWL" to ("深夜专线" to "零追踪器、零 Cookie、零账号——深夜刷新闻也完全属于你自己。")
+    )
+    override val marinTriviaBtn = "解锁秘密 #2：双引擎与制作秘闻"
+    override val marinTriviaTitle = "代号海梦 • 秘密 #2"
+    override val marinTriviaSubtitle = "双主题引擎与零追踪档案"
+    override val marinTriviaBody = "\"秘密 #2 已解锁！NewsThing 无需任何账号，默认直接在你的手机本地生成每日简报，同时能在 OLED Nothing 点阵和灵动 Material You 几何之间实时切换！\""
+    override val marinTriviaBullets = listOf(
+        "双视觉引擎：同一套状态实时切换——Nothing OS 声纳波纹对比 Material You 动态粒子。",
+        "默认零追踪：新闻与分析均保留在本地，除非你在设置里主动开启云端 Gemini AI。",
+        "语音与聚合：匹配当前语言的原生 RSS 专线，自动把多家媒体的同题报道聚合成真实三源审计。"
+    )
+    override val marinTriviaClose = "关闭"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "全部专线",
         "SPORTS" to "体育",
@@ -608,19 +698,25 @@ val ZH_CN_STRINGS: AppText = object : AppText {
     override val releaseLog = listOf(
         AppReleaseNote(
             version = CURRENT_RELEASE_VERSION,
-            title = "7 语种完整支持、新报道自动翻译、Marin 语言卡与零滚动完整卡片",
-            summary = "全面支持阿拉伯语（RTL）、简/繁体中文、英语、法语、俄语及西班牙语并默认匹配手机系统语言；每条实时新报道自动译为所选语言；新增第 1 步 Marin 语言选择卡与更新日志新插画；所有对话气泡与卡片完整展示无需内滚。",
+            title = "折纸爱心图标、6 大语言、跨源聚合、听新闻、每日简报、文件夹与桌面小组件",
+            summary = "全新折纸粉黑爱心图标、7 种语言变体与自动翻译、按语言匹配的本地 RSS 专线、跨媒体聚合核查与自定义/屏蔽信源、应用内直接拉取全文并保留进度、免提听新闻朗读、100% 本地零追踪每日简报与报道问答（及可选云端 Gemini AI）、文件夹/金句摘录/阅读统计、双风格桌面小组件、声呐与脉冲/九态交互物理、150% 缩放、Marin 心情与零滚动卡片。",
             isCurrent = true,
             oldHighlights = listOf(
                 "初心起点 (Nothing News v1.0.0)：以极简黑白极客新闻阅读器起步，主打三源交叉核验。",
-                "旧版局限 (v1.0.0 -> v2.1.0)：此前全文需跳转浏览器、对话气泡需内部滚动、且全应用仅有英文界面与英文新闻。"
+                "旧版局限 (v1.0.0 -> v2.1.0)：此前仅支持英文与固定 RSS、无音频朗读/小组件/文件夹统计或每日简报，全文需跳转浏览器、Nothing 浅色模式按钮易隐字且不支持字号缩放。"
             ),
             newHighlights = listOf(
                 "6 大语言（7 种变体）与系统自动匹配：全面适配阿拉伯语 RTL 镜像排版、简/繁体中文、英语、法语、俄语和西班牙语，一键切换无残留英文。",
-                "实时新闻自动整篇翻译：所有新抓取的 RSS 新闻与点开加载的全文都会自动翻译为当前选定语言。",
-                "引导第 1 步 Marin 语言卡 & 新版更新日志：全新 10 步引导以 Marin 举牌选择语言开场，并在更新日志同步更新 Q 版思考插画与多语言感言。",
-                "零滚动全展示对话气泡与卡片：放大对话框与卡片自适应空间，完整呈现所有文字。",
-                "折纸粉黑爱心新图标、应用内全文与刷新、保留已读进度、150% 字体缩放、波浪线与红点进度条、触感振动与双主题状态徽章。"
+                "实时新闻与正文自动翻译：按当前语言加载本地新闻专线，任何新 RSS 报道与全文都会自动译为所选语言并本地高速缓存。",
+                "跨媒体自动聚合、自定义 RSS 与屏蔽信源：自动将多家独立媒体报道归并核查，增强 JSON-LD 全文与配图过滤，支持新增验证自定义 RSS 并屏蔽干扰信源。",
+                "免提听新闻（Android TTS 朗读）：支持单篇分段朗读、信息流连续队列或每日简报语音播报，具备 0.85x–1.5x 倍速、常驻迷你播放条与通知栏控制。",
+                "100% 本地每日简报与报道问答（+ 可选云端 Gemini AI）：开箱即用的离线零追踪简报、要点总结与有据问答，并可在设置中按需开启 Firebase AI Logic Gemini 流式增强。",
+                "阅读文件夹、金句摘录、阅读统计与双主题小组件：按自定义文件夹整理收藏、保存金句笔记、记录连读天数与分钟数，并在桌面添加 Nothing OS / Material You 小组件。",
+                "第 1 步 Marin 语言卡、声呐粒子与零滚动卡片：新增声呐波纹点阵与柔和粒子排斥物理、Marin 心情切换 + 秘密彩蛋 #2、更新日志 Q 版新插画与零滚动完整卡片。",
+                "全新折纸粉黑爱心图标：桌面图标、应用内顶栏徽标与 README 全面焕新。",
+                "应用内完整报道与手动更新：点开新闻直接获取多段落全文、配图与核查要点，并保留已收藏文章的阅读进度。",
+                "双主题状态徽章与交互物理：Nothing OS 脉冲红点矩阵与点击涟漪，Material You 9 种有机变形浮形及轻触弹跳。",
+                "浅色模式对比度修复与 150% 缩放：修复浅色按钮文字隐身问题，新增全局 150% 字号调节、波浪/点阵进度条及触感振动开关。"
             )
         ),
         AppReleaseNote(
@@ -1063,6 +1159,96 @@ val ZH_TW_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "離線快取 // 已核驗報導可用"
     override val repoJustNow = "剛剛"
 
+    override val briefingTitle = "每日核查簡報"
+    override val dailyBriefingBtn = "每日簡報"
+    override val summaryHeaderLocal = "裝置端離線摘要"
+    override val sourcesLabelShort = "個信源"
+    override val qaGroundedPrefix = "基於內文與信源審計結果："
+    override val briefingOnDeviceBadge = "100% 本機離線 • 零追蹤"
+    override val briefingCloudBadge = "雲端 Gemini AI • 選用"
+    override val briefingTopVerified = "高可信重點要聞"
+    override val briefingKeyNumbers = "關鍵數字與指標"
+    override val briefingContestedRadar = "分歧聲明雷達"
+    override val briefingListenBtn = "收聽每日簡報"
+    override val aiSummaryBtn = "重點摘要與問答"
+    override val aiAskStoryBtn = "AI 問答"
+    override val aiAskPlaceholder = "追問數字、信源或時間軸..."
+    override val aiAskSend = "傳送問題"
+    override val aiPrivacyLocalNote = "100% 在本機裝置離線運行，零數據追蹤。"
+    override val aiPrivacyCloudNote = "正透過選用的雲端 Gemini AI 串流生成（隨時可在設定關閉）。"
+    override val aiQuickPrompts = listOf("關鍵數據？", "誰確認了消息？", "有分歧嗎？")
+
+    override val listenModeLabel = "語音收聽"
+    override val listenToFeed = "收聽"
+    override val listenPlay = "播放"
+    override val listenPause = "暫停"
+    override val listenNext = "下一則"
+    override val listenPrevious = "上一則"
+    override val listenStop = "停止"
+    override val listenParagraphFmt = "第 %1\$d/%2\$d 段"
+    override val listenQueueFmt = "第 %1\$d/%2\$d 篇"
+    override val listenNotifChannelName = "免持語音播報"
+    override val ttsSpeedSettingsTitle = "語音播報語速"
+    override val ttsSpeedSettingsDesc = "調整報導與每日簡報預設的文字轉語音播報速度。"
+
+    override val manageSourcesBtn = "信源管理"
+    override val customRssTitle = "自訂 RSS 來源與封鎖媒體"
+    override val customRssNameHint = "媒體名稱（如：科學日報）"
+    override val customRssUrlHint = "RSS 或 Atom 網址 (https://...)"
+    override val customRssAddBtn = "驗證並新增"
+    override val customRssTesting = "正在驗證 RSS..."
+    override val customRssAddedFmt = "已驗證並新增：%s"
+    override val customRssInvalidError = "無效的 RSS/Atom 網址或無法連線。"
+    override val mutedSourcesTitle = "封鎖特定媒體"
+    override val muteSourceLabel = "封鎖信源"
+    override val unmuteSourceLabel = "取消封鎖"
+
+    override val cloudAiSettingsTitle = "選用雲端 Gemini AI"
+    override val cloudAiSettingsDesc = "本機離線分析預設始終開啟。啟用雲端 Gemini AI 可體驗串流簡報與多輪報導問答。"
+    override val cloudAiToggleLabel = "啟用雲端 Gemini AI（自願開啟）"
+
+    override val readingStatsTitle = "每日閱讀統計"
+    override val statsStreakDaysFmt = "連續 %d 天"
+    override val statsArticlesReadFmt = "已讀 %d 篇"
+    override val statsMinutesFmt = "%d 分鐘"
+    override val statsListenedFmt = "收聽 %d 篇"
+
+    override val folderAll = "全部"
+    override val folderGeneral = "預設"
+    override val folderSaveTo = "資料夾"
+    override val folderNewHint = "新資料夾名稱..."
+    override val savedTabStories = "文章"
+    override val savedTabQuotes = "摘錄"
+    override val saveQuoteBtn = "摘錄"
+    override val quoteSavedMsg = "佳句摘錄已儲存！"
+    override val quoteNoteHint = "選填筆記..."
+    override val noQuotesYet = "尚無已儲存的摘錄。開啟任意報導並點擊「摘錄」即可收藏段落。"
+
+    override val widgetTopStoryTag = "高可信推薦"
+    override val widgetBriefingShortcut = "簡報"
+    override val widgetListenShortcut = "收聽"
+    override val widgetNoSavedHint = "點擊開啟即時核查新聞"
+
+    override val marinMoodTitle = "MARIN // 心情與彩蛋"
+    override val marinMoodSwitchHint = "點擊海夢切換心情狀態"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("簡報主播" to "都準備好囉！隨時點擊每日簡報，30 秒掌握跨媒體核心真相。"),
+        "STREAK" to ("連讀達人" to "今天的閱讀打卡超棒——繼續累積核查事實吧！"),
+        "LISTEN" to ("免持聽新聞" to "戴上耳機，讓語音收聽模式帶你輕鬆聽完整個新聞流！"),
+        "DETECTIVE" to ("事實偵探" to "只要兩家媒體給出不同數字，我馬上會在卡片上高亮標出！"),
+        "NIGHT_OWL" to ("深夜專線" to "零追蹤器、零 Cookie、零帳號——深夜看新聞也完全屬於你自己。")
+    )
+    override val marinTriviaBtn = "解鎖秘密 #2：雙引擎與製作秘聞"
+    override val marinTriviaTitle = "代號海夢 • 秘密 #2"
+    override val marinTriviaSubtitle = "雙主題引擎與零追蹤檔案"
+    override val marinTriviaBody = "\"秘密 #2 已解鎖！NewsThing 無需任何帳號，預設直接於你的手機本機產生每日簡報，同時能在 OLED Nothing 點陣與靈動 Material You 幾何之間即時切換！\""
+    override val marinTriviaBullets = listOf(
+        "雙視覺引擎：同一套狀態即時切換——Nothing OS 聲納波紋對比 Material You 動態粒子。",
+        "預設零追蹤：新聞與分析均保留於本機，除非你在設定中主動開啟雲端 Gemini AI。",
+        "語音與聚合：匹配目前語言的母語 RSS 專線，自動將多家媒體同題報導聚合成真實三源審計。"
+    )
+    override val marinTriviaClose = "關閉"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "全部專線",
         "SPORTS" to "體育",
@@ -1242,19 +1428,24 @@ val ZH_TW_STRINGS: AppText = object : AppText {
     override val releaseLog = listOf(
         AppReleaseNote(
             version = CURRENT_RELEASE_VERSION,
-            title = "7 語種完整支援、新報導自動翻譯、Marin 語言卡與零滾動完整卡片",
-            summary = "全面支援阿拉伯語（RTL）、簡/繁體中文、英語、法語、俄語及西班牙語並預設匹配手機系統語言；每則即時新報導自動譯為所選語言；新增第 1 步 Marin 語言選擇卡與更新日誌新插畫；所有對話氣泡與卡片完整展示無須內滾。",
+            title = "摺紙愛心標誌、7 語種、多源聚合、語音聽新聞、每日簡報、資料夾與桌面小工具",
+            summary = "全新摺紙粉黑愛心標誌、7 種語言變體與自動整篇翻譯、母語 RSS 聚合與自訂/封鎖信源、App 內直接擷取全文並保留進度、TTS 語音收聽、100% 本機每日簡報與問答（+ 選用雲端 Gemini）、資料夾/摘錄/統計、雙風格桌面小工具、聲納與九態互動物理、150% 縮放與海夢心情模式。",
             isCurrent = true,
             oldHighlights = listOf(
                 "初心起點 (Nothing News v1.0.0)：以極簡黑白新聞閱讀器起步，主打三源交叉核驗。",
-                "舊版限制 (v1.0.0 -> v2.1.0)：原文常需跳轉瀏覽器，對話氣泡需內部捲動，淺色模式存在字色隱患，且僅提供英文版。"
+                "舊版限制 (v1.0.0 -> v2.1.0)：此前僅有英文介面與固定英文 RSS，沒有跨媒體聚合、語音播報、小工具與資料夾統計；原文需跳轉瀏覽器、Nothing 淺色模式按鈕易隱字且不支援全域縮放。"
             ),
             newHighlights = listOf(
-                "6 大語言（7 種變體）與系統自動匹配：全面適配阿拉伯語 RTL 鏡像排版、簡/繁體中文、英語、法語、俄語和西班牙語，一鍵切換無殘留英文。",
-                "即時新聞自動整篇翻譯：所有新抓取的 RSS 新聞與點開載入的全文都會自動翻譯為目前選定的語言。",
-                "引導第 1 步 Marin 語言卡與新版更新日誌：全新 10 步引導以 Marin 舉牌選擇語言開場，並在更新日誌同步更新 Q 版思考插畫與多語言感言。",
-                "零滾動全展示對話氣泡與卡片：放大對話框與卡片自適應空間，完整呈現所有文字。",
-                "摺紙粉黑愛心新標誌、App 內全文閱讀與刷新、安全保留已讀進度、150% 字體縮放、波浪線與紅點進度條、觸感振動與雙主題狀態徽章。"
+                "6 大語言（7 種變體）與系統自動匹配：全面適配阿拉伯語 RTL、簡/繁體中文、英法俄西語，一鍵切換無殘留英文。",
+                "母語 RSS、跨媒體聚合與自訂/封鎖：依所選語言抓取母語 RSS，自動聚攏多家媒體報導做真實核查，支援驗證新增自訂 RSS 與封鎖媒體。",
+                "免持語音收聽 (Android TTS)：支援單篇逐段、連續佇列或每日簡報朗讀，配 0.85x–1.5x 倍速、迷你播放條與通知控制。",
+                "100% 本機每日簡報與問答（+ 選用雲端 Gemini AI）：預設離線零追蹤產生簡報與事實問答，可在設定按需開啟雲端 Gemini。",
+                "資料夾、佳句摘錄、閱讀統計與雙風格小工具：自訂資料夾整理文章與摘錄筆記，記錄連讀天數與時長，並新增 Nothing OS / Material You 桌面小工具。",
+                "第 1 步海夢語言卡、聲納物理與零滾動卡片：聲納點陣波紋、輕柔碰撞排斥、海夢心情 + 秘密 #2 彩蛋及新版 Q 版更新日誌。",
+                "全新摺紙粉黑愛心標誌：桌面圖示、App 內頂欄徽標與 README 全面煥新。",
+                "App 內完整報導與手動更新：點開新聞直接取得多段落全文、配圖與核查要點，並安全保留已收藏文章的閱讀進度。",
+                "雙主題狀態徽章與互動物理：Nothing OS 脈衝紅點矩陣與點擊漣漪，Material You 9 種有機變形浮形及輕觸彈跳。",
+                "淺色模式對比修復與 150% 縮放：修正淺色按鈕文字隱形問題，新增全域 150% 字號調整、波浪線/點陣進度條及觸感振動開關。"
             )
         ),
         AppReleaseNote(

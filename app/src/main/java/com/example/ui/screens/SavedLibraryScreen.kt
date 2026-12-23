@@ -1,12 +1,17 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +28,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,16 +53,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.NewsArticle
+import com.example.ui.components.AssignFolderDialog
 import com.example.ui.components.ExpressiveAnimatedShapeBadge
 import com.example.ui.components.ExpressiveEmptyStateMotif
 import com.example.ui.components.ExpressiveShapeKind
 import com.example.ui.components.NewsImageViewer
 import com.example.ui.components.NothingCard
+import com.example.ui.components.ReadingStatsSummaryCard
 import com.example.ui.components.SegmentedProgressBar
 import com.example.ui.components.SquiggleProgressBar
 import com.example.ui.theme.DesignStyle
@@ -87,7 +100,13 @@ fun SavedLibraryScreen(
 
     val savedSearchQuery by viewModel.savedSearchQuery.collectAsStateWithLifecycle()
     val filteredSavedArticles by viewModel.filteredSavedArticles.collectAsStateWithLifecycle()
+    val allHighlights by viewModel.allHighlights.collectAsStateWithLifecycle()
+    val readingActivity by viewModel.readingActivity.collectAsStateWithLifecycle()
+    val availableFolders by viewModel.availableFolders.collectAsStateWithLifecycle()
+    val selectedSavedFolder by viewModel.selectedSavedFolder.collectAsStateWithLifecycle()
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+    var activeTabIndex by remember { mutableStateOf(0) } // 0 = Stories, 1 = Quotes
+    var folderDialogArticle by remember { mutableStateOf<NewsArticle?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
         // --- Top Bar ---
@@ -191,6 +210,210 @@ fun SavedLibraryScreen(
             }
         }
 
+        // Reading Stats Strip (Streak, Read Count, Minutes, Listened)
+        ReadingStatsSummaryCard(
+            readingActivity = readingActivity,
+            isNothing = isNothing,
+            modifier = Modifier.padding(horizontal = horizontalPad, vertical = 4.dp),
+            testTag = "saved_reading_stats_card"
+        )
+
+        // Segmented Tabs: Stories vs Quotes
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPad, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val tabShape = RoundedCornerShape(if (isNothing) 4.dp else 14.dp)
+            listOf(
+                0 to "${strings.savedTabStories} (${savedArticles.size})",
+                1 to "${strings.savedTabQuotes} (${allHighlights.size})"
+            ).forEach { (idx, label) ->
+                val selected = activeTabIndex == idx
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(tabShape)
+                        .background(
+                            if (selected) {
+                                if (isNothing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            tabShape
+                        )
+                        .clickable {
+                            hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                            activeTabIndex = idx
+                        }
+                        .testTag(if (idx == 0) "saved_tab_stories" else "saved_tab_quotes"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) {
+                            if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
+            }
+        }
+
+        if (activeTabIndex == 1) {
+            if (allHighlights.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Outlined.FormatQuote,
+                            contentDescription = strings.savedTabQuotes,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = strings.noQuotesYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = horizontalPad, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(deviceProfile.itemSpacing)
+                ) {
+                    items(allHighlights, key = { it.id }) { highlight ->
+                        NothingCard(
+                            testTag = "quote_card_${highlight.id}",
+                            contentPadding = deviceProfile.cardPadding
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = highlight.articleSource,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                                            viewModel.deleteHighlight(highlight.id)
+                                        },
+                                        modifier = Modifier.testTag("delete_quote_${highlight.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = strings.removeOfflineDesc,
+                                            tint = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "\"${highlight.quoteText}\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (highlight.note.isNotBlank()) {
+                                    Text(
+                                        text = highlight.note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                Text(
+                                    text = highlight.articleTitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    item { Spacer(modifier = Modifier.height(92.dp)) }
+                }
+            }
+        } else {
+        if (savedArticles.isNotEmpty() || savedSearchQuery.isNotBlank()) {
+            // Folder Filter Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = horizontalPad, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val chipShape = RoundedCornerShape(if (isNothing) 4.dp else 12.dp)
+                val allSelected = selectedSavedFolder == null
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(chipShape)
+                        .background(if (allSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(1.dp, if (allSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, chipShape)
+                        .clickable {
+                            hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                            viewModel.setSelectedSavedFolder(null)
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("folder_chip_all")
+                ) {
+                    Text(
+                        text = strings.folderAll,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                availableFolders.forEach { folder ->
+                    val selected = selectedSavedFolder?.equals(folder, ignoreCase = true) == true
+                    val label = if (folder == "General") strings.folderGeneral else folder
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(chipShape)
+                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+                            .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, chipShape)
+                            .clickable {
+                                hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                viewModel.setSelectedSavedFolder(folder)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("folder_chip_${folder.lowercase().replace(" ", "_")}")
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
         if (savedArticles.isNotEmpty() || savedSearchQuery.isNotBlank()) {
             OutlinedTextField(
                 value = savedSearchQuery,
@@ -369,14 +592,38 @@ fun SavedLibraryScreen(
                                     modifier = Modifier.weight(1f)
                                 )
 
+                                Row(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            hapticEngine?.trigger(HapticCue.UI_TAP)
+                                            folderDialogArticle = article
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        .testTag("saved_folder_${article.id}"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.FolderOpen,
+                                        contentDescription = strings.folderSaveTo,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = if (article.folderName == "General") strings.folderGeneral else article.folderName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
                                 IconButton(
                                     onClick = {
                                         hapticEngine?.trigger(HapticCue.UI_TAP)
                                         viewModel.deleteSavedArticle(article.id)
                                     },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("delete_saved_${article.id}")
+                                    modifier = Modifier.testTag("delete_saved_${article.id}")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
@@ -459,10 +706,22 @@ fun SavedLibraryScreen(
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(92.dp))
                 }
             }
         }
+        }
+    }
+
+    folderDialogArticle?.let { target ->
+        AssignFolderDialog(
+            visible = true,
+            currentFolder = target.folderName,
+            availableFolders = availableFolders,
+            isNothing = isNothing,
+            onSelectFolder = { folder -> viewModel.assignArticleFolder(target, folder) },
+            onDismiss = { folderDialogArticle = null }
+        )
     }
 
     if (showClearConfirmDialog) {

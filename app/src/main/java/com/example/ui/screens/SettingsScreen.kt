@@ -27,8 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.audio.NewsTtsPlayer
 import com.example.localization.AppLanguageManager
 import com.example.localization.AppLanguageOption
 import com.example.localization.AppStrings
@@ -68,11 +73,13 @@ import com.example.ui.components.ExpressiveAnimatedShapeBadge
 import com.example.ui.components.ExpressiveShapeCluster
 import com.example.ui.components.ExpressiveShapeKind
 import com.example.ui.components.FeedPersonalizationEditor
+import com.example.ui.components.MarinMoodCard
 import com.example.ui.components.MarinPrivacyStatementCard
 import com.example.ui.components.MechanicalSwitch
 import com.example.ui.components.NEWSTHING_GITHUB_URL
 import com.example.ui.components.NewsThingLogoBadge
 import com.example.ui.components.NothingCard
+import com.example.ui.components.ReadingStatsSummaryCard
 import com.example.ui.components.marinColorFilter
 import com.example.ui.components.openGitHubRepository
 import com.example.ui.theme.DesignStyle
@@ -637,6 +644,192 @@ fun SettingsScreen(
                 }
             }
 
+            // Custom RSS Feeds & Muted Outlets Manager Card
+            val customFeeds by viewModel.customFeeds.collectAsStateWithLifecycle()
+            val mutedSources by viewModel.mutedSources.collectAsStateWithLifecycle()
+            NothingCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { viewModel.openManageSourcesDialog() },
+                testTag = "settings_manage_sources_card",
+                contentPadding = deviceProfile.cardPadding
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.RssFeed,
+                            contentDescription = strings.manageSourcesBtn,
+                            tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = strings.manageSourcesBtn,
+                                style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${strings.customRssTitle}: ${customFeeds.size} • ${strings.mutedSourcesTitle}: ${mutedSources.size}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isNothing) strings.editNothing else strings.editMaterial,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // Hands-Free Listen Mode Speed Card
+            val ttsSpeechRate by viewModel.ttsSpeechRate.collectAsStateWithLifecycle()
+            NothingCard(
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "settings_tts_speed_card",
+                contentPadding = deviceProfile.cardPadding
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.GraphicEq,
+                            contentDescription = strings.ttsSpeedSettingsTitle,
+                            tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = strings.ttsSpeedSettingsTitle,
+                            style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        text = strings.ttsSpeedSettingsDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        NewsTtsPlayer.SPEECH_RATES.forEach { rate ->
+                            val selected = kotlin.math.abs(ttsSpeechRate - rate) < 0.05f
+                            val rateShape = RoundedCornerShape(if (isNothing) 4.dp else 12.dp)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(rateShape)
+                                    .background(
+                                        if (selected) {
+                                            if (isNothing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                        rateShape
+                                    )
+                                    .clickable {
+                                        hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                        viewModel.setTtsSpeechRate(rate)
+                                    }
+                                    .testTag("settings_tts_rate_${NewsTtsPlayer.formatRateLabel(rate)}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = NewsTtsPlayer.formatRateLabel(rate),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) {
+                                        if (isNothing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Optional Cloud Gemini AI Opt-In Card (100% On-Device by Default)
+            val isCloudAiEnabled by viewModel.isCloudAiEnabled.collectAsStateWithLifecycle()
+            NothingCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                    viewModel.toggleCloudAi()
+                },
+                testTag = "settings_cloud_ai_card",
+                contentPadding = deviceProfile.cardPadding
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = strings.cloudAiSettingsTitle,
+                            tint = if (isNothing) SignalRed else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 2.dp).size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = strings.cloudAiSettingsTitle,
+                                style = if (isNothing) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = strings.cloudAiSettingsDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                    if (isNothing) {
+                        MechanicalSwitch(
+                            checked = isCloudAiEnabled,
+                            onCheckedChange = { viewModel.setCloudAiEnabled(it) },
+                            testTag = "settings_cloud_ai_switch"
+                        )
+                    } else {
+                        Switch(
+                            checked = isCloudAiEnabled,
+                            onCheckedChange = {
+                                hapticEngine?.trigger(HapticCue.UI_TOGGLE)
+                                viewModel.setCloudAiEnabled(it)
+                            },
+                            modifier = Modifier
+                                .scale(0.84f)
+                                .testTag("settings_cloud_ai_switch"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+                }
+            }
+
             // Notification Dispatch Preferences Card
             val notificationPreferences by viewModel.notificationPreferences.collectAsStateWithLifecycle()
             NothingCard(
@@ -969,6 +1162,23 @@ fun SettingsScreen(
                 }
             }
 
+            // Reading Stats Card
+            val readingActivity by viewModel.readingActivity.collectAsStateWithLifecycle()
+            ReadingStatsSummaryCard(
+                readingActivity = readingActivity,
+                isNothing = isNothing,
+                testTag = "settings_reading_stats_card"
+            )
+
+            // Marin Mood Selector & Secret #2 Cosplay Trivia Card
+            val marinMood by viewModel.marinMood.collectAsStateWithLifecycle()
+            MarinMoodCard(
+                mood = marinMood,
+                isNothing = isNothing,
+                onCycleMood = { viewModel.cycleMarinMood() },
+                onOpenSecretTrivia = { viewModel.openMarinCosplayTrivia() }
+            )
+
             // Marin Zero-Data Privacy Guarantee Card
             MarinPrivacyStatementCard(isNothing = isNothing)
 
@@ -1140,10 +1350,9 @@ fun SettingsScreen(
                                         contentDescription = strings.marinUpdateWatchMaterial,
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(top = 2.dp)
                                             .testTag("settings_update_log_marin_image"),
-                                        contentScale = ContentScale.Fit,
-                                        alignment = Alignment.BottomCenter,
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.Center,
                                         colorFilter = marinColorFilter(true)
                                     )
                                 }
@@ -1170,10 +1379,9 @@ fun SettingsScreen(
                                             contentDescription = strings.marinUpdateWatchMaterial,
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .padding(top = 2.dp)
                                                 .testTag("settings_update_log_marin_image"),
-                                            contentScale = ContentScale.Fit,
-                                            alignment = Alignment.BottomCenter,
+                                            contentScale = ContentScale.Crop,
+                                            alignment = Alignment.Center,
                                             colorFilter = marinColorFilter(false)
                                         )
                                     }

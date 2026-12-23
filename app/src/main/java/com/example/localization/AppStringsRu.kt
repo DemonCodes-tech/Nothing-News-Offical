@@ -429,6 +429,96 @@ val RU_STRINGS: AppText = object : AppText {
     override val repoSyncOfflineStatus = "ОФЛАЙН-КЭШ // СВОДКИ ПРОВЕРЕНЫ"
     override val repoJustNow = "ТОЛЬКО ЧТО"
 
+    override val briefingTitle = "Ежедневная сводка дня"
+    override val dailyBriefingBtn = "Сводка"
+    override val summaryHeaderLocal = "Локальный разбор на устройстве"
+    override val sourcesLabelShort = "источн."
+    override val qaGroundedPrefix = "По данным статьи и аудита:"
+    override val briefingOnDeviceBadge = "100% локально • Без слежки"
+    override val briefingCloudBadge = "Gemini Cloud ИИ • Опция"
+    override val briefingTopVerified = "Главные проверенные факты"
+    override val briefingKeyNumbers = "Ключевые цифры и метрики"
+    override val briefingContestedRadar = "Радар спорных заявлений"
+    override val briefingListenBtn = "Слушать сводку"
+    override val aiSummaryBtn = "Суть статьи и вопросы"
+    override val aiAskStoryBtn = "Спросить"
+    override val aiAskPlaceholder = "Спросите про цифры, источники или хронологию..."
+    override val aiAskSend = "Отправить"
+    override val aiPrivacyLocalNote = "Работает полностью офлайн на вашем телефоне без трекинга."
+    override val aiPrivacyCloudNote = "Стриминг через опциональный Gemini Cloud ИИ (можно отключить в Настройках)."
+    override val aiQuickPrompts = listOf("Ключевые цифры?", "Кто подтвердил?", "Есть расхождения?")
+
+    override val listenModeLabel = "Аудиорежим"
+    override val listenToFeed = "Слушать"
+    override val listenPlay = "Пуск"
+    override val listenPause = "Пауза"
+    override val listenNext = "Дальше"
+    override val listenPrevious = "Назад"
+    override val listenStop = "Стоп"
+    override val listenParagraphFmt = "Абз. %1\$d/%2\$d"
+    override val listenQueueFmt = "Новость %1\$d/%2\$d"
+    override val listenNotifChannelName = "Озвучивание новостей (TTS)"
+    override val ttsSpeedSettingsTitle = "Скорость аудиорежима"
+    override val ttsSpeedSettingsDesc = "Настройте скорость синтеза речи по умолчанию для статей и сводок."
+
+    override val manageSourcesBtn = "Источники"
+    override val customRssTitle = "Свои RSS-ленты и скрытые СМИ"
+    override val customRssNameHint = "Название СМИ (напр. Наука)"
+    override val customRssUrlHint = "Ссылка RSS или Atom (https://...)"
+    override val customRssAddBtn = "Проверить и добавить"
+    override val customRssTesting = "Проверка RSS..."
+    override val customRssAddedFmt = "Проверено и добавлено: %s"
+    override val customRssInvalidError = "Некорректная или недоступная ссылка RSS/Atom."
+    override val mutedSourcesTitle = "Скрыть отдельные агентства"
+    override val muteSourceLabel = "Скрыть источник"
+    override val unmuteSourceLabel = "Показать источник"
+
+    override val cloudAiSettingsTitle = "Опциональный Gemini Cloud ИИ"
+    override val cloudAiSettingsDesc = "Офлайн-анализ на устройстве включён всегда по умолчанию. Включите Gemini Cloud ИИ для потоковых сводок и ответов на вопросы."
+    override val cloudAiToggleLabel = "Использовать Gemini Cloud ИИ"
+
+    override val readingStatsTitle = "Статистика чтения"
+    override val statsStreakDaysFmt = "Серия %d д."
+    override val statsArticlesReadFmt = "%d прочит."
+    override val statsMinutesFmt = "%d мин"
+    override val statsListenedFmt = "%d просл."
+
+    override val folderAll = "Все"
+    override val folderGeneral = "Общее"
+    override val folderSaveTo = "Папка"
+    override val folderNewHint = "Имя новой папки..."
+    override val savedTabStories = "Статьи"
+    override val savedTabQuotes = "Цитаты"
+    override val saveQuoteBtn = "Цитата"
+    override val quoteSavedMsg = "Цитата сохранена!"
+    override val quoteNoteHint = "Необязательная заметка..."
+    override val noQuotesYet = "Сохранённых цитат пока нет. Откройте статью и нажмите «Цитата», чтобы сохранить фрагмент."
+
+    override val widgetTopStoryTag = "ПРОВЕРЕНО"
+    override val widgetBriefingShortcut = "Сводка"
+    override val widgetListenShortcut = "Слушать"
+    override val widgetNoSavedHint = "Нажмите для перехода к проверенным новостям"
+
+    override val marinMoodTitle = "МАРИН // НАСТРОЙ И СЕКРЕТЫ"
+    override val marinMoodSwitchHint = "Нажмите на Марин, чтобы сменить образ"
+    override val marinMoodLabels = mapOf(
+        "BRIEFING" to ("Ведущая сводки" to "Всё готово! Нажимайте «Сводка», когда нужен чистый пересказ дня за 30 секунд."),
+        "STREAK" to ("Серия чтения" to "Ваша серия чтения сегодня на высоте — продолжайте собирать факты!"),
+        "LISTEN" to ("Аудио в дороге" to "Надевайте наушники — аудиорежим сам прочитает ленту вслух!"),
+        "DETECTIVE" to ("Детектив фактов" to "Если два агентства дают разные цифры, я сразу подсвечиваю это на карточке!"),
+        "NIGHT_OWL" to ("Ночная смена" to "Ноль трекеров, ноль куки и аккаунтов — даже ночью ваши новости только ваши.")
+    )
+    override val marinTriviaBtn = "Открыть Секрет #2: Факты о движке"
+    override val marinTriviaTitle = "Кодовое имя Марин • Секрет #2"
+    override val marinTriviaSubtitle = "Двойной движок и ноль слежки"
+    override val marinTriviaBody = "\"Секрет #2 открыт! NewsThing не просит аккаунт и готовит вашу Сводку дня прямо на телефоне по умолчанию, мгновенно переключаясь между точками Nothing OS и фигурами Material You!\""
+    override val marinTriviaBullets = listOf(
+        "Двойная тема: единое состояние — сонарные волны Nothing OS против частиц Material You.",
+        "Приватность по умолчанию: всё остаётся на устройстве, пока вы сами не включите Gemini Cloud ИИ.",
+        "Звук и кластеры: нативные RSS-каналы на вашем языке и автоматическое объединение совпадений."
+    )
+    override val marinTriviaClose = "Закрыть"
+
     override val categoryNames = mapOf(
         "ALL WIRES" to "Все сводки",
         "SPORTS" to "Спорт",
@@ -608,19 +698,24 @@ val RU_STRINGS: AppText = object : AppText {
     override val releaseLog = listOf(
         AppReleaseNote(
             version = CURRENT_RELEASE_VERSION,
-            title = "6 языков, автоперевод живых новостей, карточка Марин и без скролла",
-            summary = "Арабский (RTL), китайский (упр./трад.), английский, французский, русский и испанский с автоопределением языка устройства, автоперевод всех новых лент и полных статей, шаг 1 с карточкой языка Марин и её новый арт в журнале обновлений, полные карточки без внутренней прокрутки.",
+            title = "Логотип с сердцем, 6 языков, кластеры RSS, аудиорежим, сводка дня, папки и виджет",
+            summary = "Логотип с чёрно-розовым сердцем, 7 языковых вариантов и автоперевод, нативные RSS-ленты с объединением сюжетов и своими/скрытыми источниками, полные статьи в приложении с сохранением прогресса, аудиорежим TTS, локальная сводка дня и вопросы по тексту (+ опция Gemini Cloud), папки/цитаты/статистика, двойной виджет, масштаб текста до 150% и настроения Марин.",
             isCurrent = true,
             oldHighlights = listOf(
                 "Истоки (Nothing News v1.0.0): Чёрно-белая лента в стиле Nothing OS с тройной проверкой фактов.",
-                "Прежние ограничения (v1.0.0 -> v2.1.0): Внешние сайты для полного текста, облачка диалога со скрытым скроллом и отсутствие других языков."
+                "Прежние ограничения (v1.0.0 -> v2.1.0): NewsThing работал только на английском без кластеризации, озвучивания, виджета и папок; статьи открывались во внешнем браузере, текст в светлой теме Nothing OS мог скрываться, а шрифт не масштабировался."
             ),
             newHighlights = listOf(
                 "6 языков (7 вариантов) + автоопределение по устройству: арабский RTL, китайский упр./трад., английский, французский, русский и испанский без остатков английского.",
-                "Автоматический перевод всех новых новостей: каждая свежая RSS-сводка и полный текст статьи переводятся на выбранный вами язык.",
-                "Карточка языка Марин (шаг 1 из 10) и новый блок журнала: обновлённая иллюстрация Марин с вопросом и фраза про любые языки.",
-                "Карточки без внутренней прокрутки: вся речь Марин и пояснения помещаются на экране полностью.",
-                "Логотип с чёрно-розовым сердцем, полные статьи в приложении, масштаб текста до 150%, виброотклик и волнистые/точечные шкалы чтения."
+                "Нативные RSS, объединение сюжетов и свои каналы: автоматический подбор совпадений между СМИ для честного аудита, добавление своих RSS, скрытие источников и разбор JSON-LD.",
+                "Аудиорежим без рук (Android TTS): чтение по абзацам, непрерывная очередь или озвучка Сводки дня со скоростью 0.85x–1.5x, мини-плеером и уведомлением.",
+                "Локальная Сводка дня и вопросы по статье (+ Gemini Cloud по желанию): 100% офлайн-анализ без слежки по умолчанию и тумблер Gemini ИИ в Настройках.",
+                "Папки, цитаты, статистика и двойной виджет: раскладывайте статьи по папкам, сохраняйте цитаты с заметками, отслеживайте серии и добавляйте виджет Nothing OS / Material You.",
+                "Карточка языка Марин (шаг 1), сонарная физика и без скролла: волны сонара, мягкое отталкивание фигур, Настроения Марин + Секрет #2 и тиби-арт в журнале.",
+                "Логотип с чёрно-розовым сердцем: обновлённая иконка, значок в шапке и оформление репозитория.",
+                "Полные статьи и обновления внутри приложения: абзацы, фото и проверенные факты открываются прямо в читалке с сохранением прогресса чтения.",
+                "Живые индикаторы и интерактивный фон: пульсирующие красные точки в Nothing OS и 9 плавных фигур Material You с реакцией на нажатие.",
+                "Чёткость светлой темы и текст до 150%: исправлена контрастность кнопок, добавлен ползунок 150%, волнистые/точечные шкалы чтения и переключатель вибрации."
             )
         ),
         AppReleaseNote(
